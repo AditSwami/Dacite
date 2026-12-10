@@ -15,5 +15,6 @@ class UserRecord(User):
     created_at: datetime
 
 class UserUpdate(BaseModel):
+    id: str
     username: str | None = None
     password: str | None = None
