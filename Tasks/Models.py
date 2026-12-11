@@ -1,0 +1,56 @@
+"""All Task and TaskLog models. Field names match the tables, so no conversion is needed."""
+from datetime import datetime
+
+from pydantic import BaseModel, Field, model_validator
+
+
+class TaskBase(BaseModel):
+    """Fields shared by every Task model."""
+
+    name: str = Field(min_length=1, max_length=50)  # tasks.name is VARCHAR(50)
+    description: str | None = None
+    deadline: datetime
+
+
+class TaskCreate(TaskBase):
+    """Request body for creating a task. status starts as False in the DB."""
+
+    gid: int
+
+
+class TaskUpdate(BaseModel):
+    """Request body for a partial update; None means leave unchanged."""
+
+    name: str | None = Field(default=None, min_length=1, max_length=50)
+    description: str | None = None
+    status: bool | None = None
+    deadline: datetime | None = None
+
+
+class Task(TaskBase):
+    """A full row from "tasks". Safe to return from the API as-is."""
+
+    id: int
+    gid: int
+    status: bool
+    created_at: datetime
+
+
+class TaskLogCreate(BaseModel):
+    """Input for recording a task log."""
+
+    tid: int
+    creation_time: datetime
+    completion_time: datetime
+
+    @model_validator(mode="after")
+    def _completion_after_creation(self):
+        if self.completion_time < self.creation_time:
+            raise ValueError("completion_time must not be before creation_time")
+        return self
+
+
+class TaskLog(TaskLogCreate):
+    """A full row from "task_logs"."""
+
+    id: int

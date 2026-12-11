@@ -1,27 +1,25 @@
 from psycopg import Connection, sql
 from psycopg.rows import class_row
-from Core.Service.Exceptions.Exceptions import ValueMissingException
-from Users.Repo.Models import UserRecord, User, UserUpdate
+from psycopg.errors import UniqueViolation as uv
+from Core.Service.Exceptions import Exceptions as ex
+from Users.Models import User, UserCreate, UserUpdate
 
 
-def create_user(conn: Connection, user: User) -> UserRecord:
-    with conn.cursor() as cursor:
-        cursor.execute(sql.SQL("INSERT INTO users (username, password) VALUES (%s, %s) RETURNING *"), (user.username, user.password))
-        return UserRecord.model_validate(cursor.fetchone())
+def create_user(conn: Connection, user: UserCreate) -> User | None:
+    try: 
+        with conn.cursor(row_factory=class_row(User)) as cursor:
+            cursor.execute(sql.SQL("INSERT INTO users (username, password) VALUES (%s, %s) RETURNING *"), (user.username, user.password))
+            return cursor.fetchone()
+    except uv:
+        ex.UnqiueValueException(message=f"Username '{user.username}' already exists")
 
-def get_user(conn: Connection, user: User) -> UserRecord:
-    with conn.cursor(row_factory=class_row(UserRecord)) as cursor:
-        cursor.execute(sql.SQL("SELECT * FROM users WHERE %s AND %s"), (user.username, user.password))
-        u = cursor.fetchone()
-        if u is None:
-            raise ValueMissingException("User not found")
-        return u
+def get_user(conn: Connection, user: UserCreate) -> User | None:
+    with conn.cursor(row_factory=class_row(User)) as cursor:
+        cursor.execute(sql.SQL("SELECT * FROM users WHERE username = %s AND password = %s"), (user.username, user.password))
+        return cursor.fetchone()
     
-def update_user(conn: Connection, user_id: int, user_update: UserUpdate) -> UserRecord:
-    with conn.cursor(row_factory=class_row(UserRecord)) as cursor:
-        cursor.execute("UPDATE 'users' SET username = %s, password = %s WHERE id = %s RETURNING *",
-                       (user_update.username, user_update.password, user_id))
-        updated_user = cursor.fetchone()
-        if updated_user is None:
-            raise ValueMissingException("User not found")
-        return updated_user
+def update_user(conn: Connection, user_update: UserUpdate) -> User | None:
+    with conn.cursor(row_factory=class_row(User)) as cursor:
+        cursor.execute("UPDATE users SET username = COALESCE(%s, username), password = COALESCE(%s, password) WHERE id = %s RETURNING *",
+                       (user_update.username, user_update.password, user_update.id))
+        return cursor.fetchone()

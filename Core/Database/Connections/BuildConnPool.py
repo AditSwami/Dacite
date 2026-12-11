@@ -1,0 +1,14 @@
+import os
+import psycopg
+from psycopg.rows import dict_row
+from psycopg_pool import ConnectionPool
+
+DB_URL = os.getenv("DB_URL", "")
+
+pool = ConnectionPool(
+    conninfo=DB_URL,
+    kwargs={"row_factory": dict_row},
+    open=False,
+    min_size=2,
+    max_size=10,
+    )

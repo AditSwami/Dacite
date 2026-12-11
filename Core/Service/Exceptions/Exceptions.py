@@ -16,3 +16,7 @@ class UnqiueValueException(AppException):
     def __init__(self, message: str = "Unique value constraint violated", code: int = 409):
         super().__init__(message, code)
         
+class ValueNotFoundException(AppException):
+    """Exception raised when a value is not found."""
+    def __init__(self, message: str = "Value not found", code: int = 404):
+        super().__init__(message, code)
