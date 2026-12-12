@@ -1,22 +1,79 @@
 class AppException(Exception):
-    """Base class for all exceptions in the application."""
-    def __init__(self, message: str, code: int = 500):
-        super().__init__(message)
-        self.message = message
-        self.code = code
-        
-        
+    """Base class for all exceptions in the application.
+
+    Every subclass sets its own `code` (a machine-readable string) and
+    `status_code` (the HTTP status). Both can be overridden per raise.
+    """
+    code: str = "internal_error"
+    status_code: int = 500
+    default_message: str = "Internal server error"
+
+    def __init__(
+        self,
+        message: str | None = None,
+        *,
+        code: str | None = None,
+        status_code: int | None = None,
+        details=None,
+    ):
+        self.message = message or self.default_message
+        super().__init__(self.message)
+        if code is not None:
+            self.code = code
+        if status_code is not None:
+            self.status_code = status_code
+        self.details = details
+
+
 class ValueMissingException(AppException):
-    """Exception raised when a required value is missing."""
-    def __init__(self, message: str = "Required value is missing", code: int = 400):
-        super().__init__(message, code)
-    
-class UnqiueValueException(AppException):
-    """Exception raised when a unique value constraint is violated."""
-    def __init__(self, message: str = "Unique value constraint violated", code: int = 409):
-        super().__init__(message, code)
-        
+    """Raised when a required value is missing."""
+    code = "value_missing"
+    status_code = 400
+    default_message = "Required value is missing"
+
+
+class UniqueValueException(AppException):
+    """Raised when a unique value constraint is violated."""
+    code = "unique_violation"
+    status_code = 409
+    default_message = "Unique value constraint violated"
+
+
 class ValueNotFoundException(AppException):
-    """Exception raised when a value is not found."""
-    def __init__(self, message: str = "Value not found", code: int = 404):
-        super().__init__(message, code)
+    """Raised when a value is not found."""
+    code = "not_found"
+    status_code = 404
+    default_message = "Value not found"
+
+
+class UnauthorizedException(AppException):
+    """Raised when a request is not authenticated (e.g. wrong username or password)."""
+    code = "unauthorized"
+    status_code = 401
+    default_message = "Invalid credentials"
+
+
+class ValidationException(AppException):
+    """Raised when a request fails validation."""
+    code = "validation_error"
+    status_code = 422
+    default_message = "Validation error"
+
+
+def format_errors(errors) -> list[dict]:
+    """Turn pydantic's error list into [{"field", "message"}] for API responses."""
+    return [
+        {"field": ".".join(str(p) for p in e["loc"]), "message": e["msg"]}
+        for e in errors
+    ]
+
+
+def handle_app_exception(exc: AppException) -> dict:
+    """Build the JSON error body for an AppException."""
+    return {
+        "error": {
+            "code": exc.code,
+            "message": exc.message,
+            "details": exc.details,
+        }
+    }

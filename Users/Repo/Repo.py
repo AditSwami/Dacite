@@ -10,16 +10,27 @@ def create_user(conn: Connection, user: UserCreate) -> User | None:
         with conn.cursor(row_factory=class_row(User)) as cursor:
             cursor.execute(sql.SQL("INSERT INTO users (username, password) VALUES (%s, %s) RETURNING *"), (user.username, user.password))
             return cursor.fetchone()
-    except uv:
-        ex.UnqiueValueException(message=f"Username '{user.username}' already exists")
+    except uv as e:
+        raise ex.UniqueValueException(
+            message=f"Username '{user.username}' already exists",
+            code="username_taken",
+            status_code=409,
+        ) from e
 
 def get_user(conn: Connection, user: UserCreate) -> User | None:
     with conn.cursor(row_factory=class_row(User)) as cursor:
-        cursor.execute(sql.SQL("SELECT * FROM users WHERE username = %s AND password = %s"), (user.username, user.password))
+        cursor.execute(sql.SQL("SELECT * FROM users WHERE username = %s"), (user.username,))
         return cursor.fetchone()
     
 def update_user(conn: Connection, user_update: UserUpdate) -> User | None:
-    with conn.cursor(row_factory=class_row(User)) as cursor:
-        cursor.execute("UPDATE users SET username = COALESCE(%s, username), password = COALESCE(%s, password) WHERE id = %s RETURNING *",
-                       (user_update.username, user_update.password, user_update.id))
-        return cursor.fetchone()
+    try:
+        with conn.cursor(row_factory=class_row(User)) as cursor:
+            cursor.execute("UPDATE users SET username = COALESCE(%s, username), password = COALESCE(%s, password) WHERE id = %s RETURNING *",
+                        (user_update.username, user_update.password, user_update.id))
+            return cursor.fetchone()
+    except uv as e:
+        raise ex.UniqueValueException(
+            message=f"Username '{user_update.username}' already exists",
+            code="username_taken",
+            status_code=409,
+        ) from e

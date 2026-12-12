@@ -1,25 +1,49 @@
-from Core.Service.Exceptions.Exceptions import AppException
+from Core.Service.Exceptions.Exceptions import AppException, UnauthorizedException, ValueNotFoundException
 from Users import Models as user_mdls
 from Users.Repo import Repo
+from Core.Service.Service import ph
+
 
 class UserService:
     def __init__(self, conn):
         self.conn = conn
-        
-    def create_user(self, user: user_mdls.UserCreate) -> user_mdls.User:
+
+    def create_user(self, user: user_mdls.UserCreate) -> user_mdls.UserPublic:
+        user.password = ph.hash(user.password)
         u = Repo.create_user(self.conn, user)
         if u is None:
-            raise AppException(message="Failed to create user")
-        return u
+            raise AppException(
+                message="Failed to create user",
+                code="user_create_failed",
+                status_code=500,
+            )
+        return user_mdls.UserPublic.model_validate(u, from_attributes=True)
 
-    def get_user(self, user: user_mdls.UserCreate) -> user_mdls.User:
+    def get_user(self, user: user_mdls.UserCreate) -> user_mdls.UserPublic:
         u = Repo.get_user(self.conn, user)
-        if u is None:
-            raise AppException(message="Internal server error")
-        return u
+        if u is not None:
+            try:
+                ph.verify(u.password, user.password)
+                return user_mdls.UserPublic.model_validate(u, from_attributes=True)
+            except:
+                raise UnauthorizedException(
+                    message="Invalid credentials",
+                )
+        else:
+            raise ValueNotFoundException(
+                message="User not found",
+                code="user_not_found",
+                status_code=404,
+            )
 
-    def update_user(self, user_update: user_mdls.UserUpdate) -> user_mdls.User:
+    def update_user(self, user_update: user_mdls.UserUpdate) -> user_mdls.UserPublic:
+        if user_update.password is not None:
+            user_update.password = ph.hash(user_update.password)
         u = Repo.update_user(self.conn, user_update)
         if u is None:
-            raise AppException(message="Internal server error")
-        return u
+            raise ValueNotFoundException(
+                message="User not found",
+                code="user_not_found",
+                status_code=404,
+            )
+        return user_mdls.UserPublic.model_validate(u, from_attributes=True)

@@ -1,7 +1,9 @@
 import os
-import psycopg
+from dotenv import load_dotenv
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
+
+load_dotenv(".env.development")  # Load environment variables from .env file
 
 DB_URL = os.getenv("DB_URL", "")
 
