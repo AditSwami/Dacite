@@ -28,6 +28,7 @@ class InitializeTables:
             CREATE TABLE IF NOT EXISTS  "goals" (
                 id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
                 uid INTEGER NOT NULL REFERENCES "users" (id),
+                title VARCHAR(50) NOT NULL,
                 description TEXT NOT NULL,
                 deadline TIMESTAMP NOT NULL,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
