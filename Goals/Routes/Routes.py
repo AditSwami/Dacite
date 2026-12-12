@@ -20,8 +20,8 @@ gse = Annotated[GoalsService, Depends(get_goals_service)]
 def create_goal(goal: GoalCreate, gse: gse):
     return gse.create_goal(goal)
 
-@route.get("/getall", response_model=list[Goal])
-def get_goals(gse: gse):
+@route.get("/getall/{uid}", response_model=list[Goal])
+def get_goals(gse: gse, uid: int):
     return gse.get_goals(uid)
 
 @route.get("/get/{goal_id}", response_model=Goal)
