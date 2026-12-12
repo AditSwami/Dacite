@@ -9,6 +9,7 @@ from Core.Database.Initialization.InitializeTables import InitializeTables
 from Core.Service.Exceptions.Exceptions import AppException, handle_app_exception
 from Core.Service.Service import health_check as hc
 from Users.Routes.Routes import route as user_router
+from Goals.Routes.Routes import router as goals_router
 
 
 @asynccontextmanager
@@ -39,4 +40,5 @@ def health_check(conn: dbCon):
     return hc(conn)
 
 app.include_router(user_router)
+app.include_router(goals_router)
 
