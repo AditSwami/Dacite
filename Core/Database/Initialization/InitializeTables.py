@@ -17,9 +17,15 @@ class InitializeTables:
                 id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
                 username TEXT NOT NULL UNIQUE,
                 password TEXT NOT NULL,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
             """
+        )
+        # CREATE TABLE IF NOT EXISTS skips tables that already exist, so add
+        # the column to databases created before updated_at was introduced.
+        self.conn.execute(
+            'ALTER TABLE "users" ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP'
         )
 
     def goals(self):
@@ -28,9 +34,11 @@ class InitializeTables:
             CREATE TABLE IF NOT EXISTS  "goals" (
                 id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
                 uid INTEGER NOT NULL REFERENCES "users" (id),
+                title VARCHAR(50) NOT NULL,
                 description TEXT NOT NULL,
                 deadline TIMESTAMP NOT NULL,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
             """
         )
@@ -41,13 +49,33 @@ class InitializeTables:
             CREATE TABLE IF NOT EXISTS  "tasks" (
                 id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
                 gid INTEGER NOT NULL REFERENCES "goals" (id),
-                name VARCHAR(50) NOT NULL,
+                title VARCHAR(50) NOT NULL,
                 description TEXT,
                 status BOOLEAN NOT NULL DEFAULT FALSE,
                 deadline TIMESTAMP NOT NULL,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
             """
+        )
+        # Bring databases created before these changes up to date:
+        # rename name -> title (Postgres has no RENAME COLUMN IF EXISTS) ...
+        self.conn.execute(
+            """
+            DO $$
+            BEGIN
+                IF EXISTS (
+                    SELECT 1 FROM information_schema.columns
+                    WHERE table_name = 'tasks' AND column_name = 'name'
+                ) THEN
+                    ALTER TABLE "tasks" RENAME COLUMN name TO title;
+                END IF;
+            END $$
+            """
+        )
+        # ... and add updated_at.
+        self.conn.execute(
+            'ALTER TABLE "tasks" ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP'
         )
 
     def task_logs(self):

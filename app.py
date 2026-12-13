@@ -11,6 +11,7 @@ from Core.Database.Initialization.InitializeTables import InitializeTables
 from Core.Service.Exceptions.Exceptions import AppException, UnauthorizedException, handle_app_exception
 from Core.Service.Service import health_check as hc
 from Users.Routes.Routes import public as public_user_router, private as private_user_router
+from Goals.Routes.Routes import route as goals_router
 
 
 @asynccontextmanager
@@ -38,4 +39,5 @@ def health_check(conn: dbCon):
 
 app.include_router(public_user_router)
 app.include_router(private_user_router)
+app.include_router(goals_router)
 

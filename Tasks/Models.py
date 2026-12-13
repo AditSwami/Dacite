@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field, model_validator
 class TaskBase(BaseModel):
     """Fields shared by every Task model."""
 
-    name: str = Field(min_length=1, max_length=50)  # tasks.name is VARCHAR(50)
+    title: str = Field(min_length=1, max_length=50)  # tasks.title is VARCHAR(50)
     description: str | None = None
     deadline: datetime
 
@@ -21,7 +21,7 @@ class TaskCreate(TaskBase):
 class TaskUpdate(BaseModel):
     """Request body for a partial update; None means leave unchanged."""
 
-    name: str | None = Field(default=None, min_length=1, max_length=50)
+    title: str | None = Field(default=None, min_length=1, max_length=50)
     description: str | None = None
     status: bool | None = None
     deadline: datetime | None = None
@@ -34,6 +34,7 @@ class Task(TaskBase):
     gid: int
     status: bool
     created_at: datetime
+    updated_at: datetime
 
 
 class TaskLogCreate(BaseModel):
