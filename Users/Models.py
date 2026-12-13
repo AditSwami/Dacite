@@ -16,7 +16,6 @@ class UserCreate(UserBase):
 
 class UserUpdate(BaseModel):
     """Request body for a partial update; None means leave unchanged."""
-    id: str 
     username: str | None = Field(default=None, min_length=3, max_length=50)
     password: str | None = Field(default=None, min_length=8)
 

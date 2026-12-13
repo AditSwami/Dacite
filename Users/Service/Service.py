@@ -36,10 +36,10 @@ class UserService:
                 status_code=404,
             )
 
-    def update_user(self, user_update: user_mdls.UserUpdate) -> user_mdls.UserPublic:
+    def update_user(self, uid: int, user_update: user_mdls.UserUpdate) -> user_mdls.UserPublic:
         if user_update.password is not None:
             user_update.password = ph.hash(user_update.password)
-        u = Repo.update_user(self.conn, user_update)
+        u = Repo.update_user(self.conn, uid, user_update)
         if u is None:
             raise ValueNotFoundException(
                 message="User not found",
