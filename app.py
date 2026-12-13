@@ -33,7 +33,7 @@ async def app_exception_handler(request, exc: AppException):
         content=handle_app_exception(exc),
     )
 
-@app.get("/health")
+@app.get("/")
 def health_check(conn: dbCon):
     return hc(conn)
 

@@ -2,13 +2,14 @@ from Core.Service.Exceptions.Exceptions import AppException, UnauthorizedExcepti
 from Users import Models as user_mdls
 from Users.Repo import Repo
 from Core.Service.Service import ph
+from Core.Service.Auth.Auth import encode_uid
 
 
 class UserService:
     def __init__(self, conn):
         self.conn = conn
 
-    def create_user(self, user: user_mdls.UserCreate) -> user_mdls.UserPublic:
+    def create_user(self, user: user_mdls.UserCreate) -> user_mdls.UserAuth:
         user.password = ph.hash(user.password)
         u = Repo.create_user(self.conn, user)
         if u is None:
@@ -17,14 +18,14 @@ class UserService:
                 code="user_create_failed",
                 status_code=500,
             )
-        return user_mdls.UserPublic.model_validate(u, from_attributes=True)
-
-    def get_user(self, user: user_mdls.UserCreate) -> user_mdls.UserPublic:
+        return user_mdls.UserAuth(**u.model_dump(), access_token=encode_uid(str(u.id)))
+    
+    def get_user(self, user: user_mdls.UserCreate) -> user_mdls.UserAuth:
         u = Repo.get_user(self.conn, user)
         if u is not None:
             try:
                 ph.verify(u.password, user.password)
-                return user_mdls.UserPublic.model_validate(u, from_attributes=True)
+                return user_mdls.UserAuth(**u.model_dump(), access_token=encode_uid(str(u.id)))
             except:
                 raise UnauthorizedException(
                     message="Invalid credentials",

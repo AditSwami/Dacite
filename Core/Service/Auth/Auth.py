@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta, timezone
 import os
 import jwt
 from typing import Annotated
@@ -26,4 +27,5 @@ def get_current_user(authorization: Annotated[str | None, Header()]) -> int:
     return int(uid) # type: ignore
     
 def encode_uid(uid: str) -> str:
-    return "Bearer " + jwt.encode({"sub": uid}, PUBLIC_KEY, algorithm=ALGORITHM)
+    payload = {"sub": uid, "exp": datetime.now(timezone.utc) + timedelta(hours=1)}
+    return jwt.encode(payload, PUBLIC_KEY, algorithm=ALGORITHM)

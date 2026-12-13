@@ -30,3 +30,9 @@ class Goal(GoalBase):
     uid: int
     created_at: datetime
     updated_at: datetime
+    
+class GoalPublic(GoalBase):
+    """Goal information that can be sent to client"""
+    id: int
+    created_at: datetime
+    updated_at: datetime

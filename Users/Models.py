@@ -30,6 +30,10 @@ class User(UserBase):
 
 class UserPublic(UserBase):
     """What the API returns: everything except the password."""
-    id: int
     created_at: datetime
     updated_at: datetime
+    
+class UserAuth(UserPublic):
+    """What the API returns: everything except the password."""
+    access_token: str
+    token_type: str = "bearer"
