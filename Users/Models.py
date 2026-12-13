@@ -25,9 +25,11 @@ class User(UserBase):
     id: int
     password: str
     created_at: datetime
+    updated_at: datetime
 
 
 class UserPublic(UserBase):
     """What the API returns: everything except the password."""
     id: int
     created_at: datetime
+    updated_at: datetime

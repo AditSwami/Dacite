@@ -39,6 +39,5 @@ def health_check(conn: dbCon):
 
 app.include_router(public_user_router)
 app.include_router(private_user_router)
-app.include_router(user_router)
 app.include_router(goals_router)
 

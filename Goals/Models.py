@@ -15,7 +15,6 @@ class GoalCreate(GoalBase):
     """Request body for creating a goal."""
     uid: int
 
-
 class GoalUpdate(BaseModel):
     """Request body for a partial update; None means leave unchanged."""
     id: int

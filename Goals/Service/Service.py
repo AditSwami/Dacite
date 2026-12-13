@@ -15,8 +15,8 @@ class GoalsService:
             )
         return res
     
-    def get_goal(self, goal_id: int) -> Goal:
-        res = Repo.get_goal(self.db_connection, goal_id)
+    def get_goal(self, goal_id: int, uid: int) -> Goal:
+        res = Repo.get_goal(self.db_connection, goal_id, uid)
         if res is None:
             raise ValueNotFoundException(
                 message="Goal not found",
@@ -33,16 +33,16 @@ class GoalsService:
             )
         return res
 
-    def update_goal(self, goal: GoalUpdate) -> Goal:
-        res = Repo.update_goal(self.db_connection, goal)
+    def update_goal(self, goal: GoalUpdate, uid: int) -> Goal:
+        res = Repo.update_goal(self.db_connection, goal, uid)
         if res is None:
             raise ValueNotFoundException(
                 message="Goal not found",
             )
         return res
-    
-    def delete_goal(self, goal_id: int) -> bool:
-        res = Repo.delete_goal(self.db_connection, goal_id)
+
+    def delete_goal(self, goal_id: int, uid: int) -> bool:
+        res = Repo.delete_goal(self.db_connection, goal_id, uid)
         if not res:
             raise AppException(
                 message="Failed to delete goal",
