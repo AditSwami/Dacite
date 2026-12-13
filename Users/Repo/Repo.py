@@ -22,11 +22,11 @@ def get_user(conn: Connection, user: UserCreate) -> User | None:
         cursor.execute(sql.SQL("SELECT * FROM users WHERE username = %s"), (user.username,))
         return cursor.fetchone()
     
-def update_user(conn: Connection, user_update: UserUpdate) -> User | None:
+def update_user(conn: Connection, uid: int, user_update: UserUpdate) -> User | None:
     try:
         with conn.cursor(row_factory=class_row(User)) as cursor:
             cursor.execute("UPDATE users SET username = COALESCE(%s, username), password = COALESCE(%s, password) WHERE id = %s RETURNING *",
-                        (user_update.username, user_update.password, user_update.id))
+                        (user_update.username, user_update.password, uid))
             return cursor.fetchone()
     except uv as e:
         raise ex.UniqueValueException(

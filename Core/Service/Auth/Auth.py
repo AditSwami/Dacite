@@ -1,0 +1,29 @@
+import os
+import jwt
+from typing import Annotated
+from dotenv import load_dotenv
+from fastapi import Header
+from Core.Service.Exceptions.Exceptions import UnauthorizedException
+
+load_dotenv(".env.development")  # Load environment variables from .env file
+
+ALGORITHM = os.getenv("ALGORITHM", "HS256")
+PUBLIC_KEY = os.getenv("PUBLIC_KEY", "")
+
+
+def get_current_user(authorization: Annotated[str | None, Header()]) -> int:
+    if authorization is None:
+        raise UnauthorizedException(
+            message="Missing Authorization header",
+        )
+    token = authorization.split(" ")[1] if " " in authorization else authorization
+    try:
+        uid = jwt.decode(token, PUBLIC_KEY, algorithms=ALGORITHM).get("sub")
+    except jwt.ExpiredSignatureError:
+        raise UnauthorizedException(
+            message="Token has expired",
+        )
+    return int(uid) # type: ignore
+    
+def encode_uid(uid: str) -> str:
+    return "Bearer " + jwt.encode({"sub": uid}, PUBLIC_KEY, algorithm=ALGORITHM)

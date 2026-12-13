@@ -1,61 +1,37 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Body, Depends
-from pydantic import ValidationError
+from fastapi import APIRouter, Depends
 
-from Users.Models import UserCreate, UserUpdate
+from Core.Service.Auth.Auth import get_current_user
+from Users.Models import UserCreate, UserPublic, UserUpdate
 from Users.Service.Service import UserService
 from Core.Database.Connections.GetConn import dbCon
-from Core.Service.Exceptions.Exceptions import ValidationException, format_errors
 
 
-route = APIRouter(prefix="/users", tags=["Users"])
+public = APIRouter(
+    prefix="/users", 
+    tags=["Users"],
+    )
+private = APIRouter(
+    prefix="/users", 
+    tags=["Users"],
+    dependencies=[Depends(get_current_user)],
+    )
 
 def get_user_service(conn: dbCon) -> UserService:
     return UserService(conn)
 
 use = Annotated[UserService, Depends(get_user_service)]
+curr_uid = Annotated[int, Depends(get_current_user)]
 
-# Raw JSON object; each route validates it itself so the length limits
-# in UserCreate/UserUpdate raise our ValidationException.
-RawBody = Annotated[dict, Body()]
+@public.post("/create", response_model=UserPublic)
+def create_user(body: UserCreate, svn: use):
+    return svn.create_user(body)
 
+@private.get("/get", response_model=UserPublic)
+def get_user(body: UserCreate, svn: use):
+    return svn.get_user(body)
 
-@route.post("/create")
-def create_user(body: RawBody, svn: use):
-    try:
-        user = UserCreate.model_validate(body)
-    except ValidationError as e:
-        raise ValidationException(
-            message="Invalid user data",
-            code="validation_error",
-            status_code=422,
-            details=format_errors(e.errors()),
-        ) from e
-    return svn.create_user(user)
-
-@route.get("/get")
-def get_user(body: RawBody, svn: use):
-    try:
-        user = UserCreate.model_validate(body)
-    except ValidationError as e:
-        raise ValidationException(
-            message="Invalid user data",
-            code="validation_error",
-            status_code=422,
-            details=format_errors(e.errors()),
-        ) from e
-    return svn.get_user(user)
-
-@route.put("/update")
-def update_user(body: RawBody, svn: use):
-    try:
-        user = UserUpdate.model_validate(body)
-    except ValidationError as e:
-        raise ValidationException(
-            message="Invalid user data",
-            code="validation_error",
-            status_code=422,
-            details=format_errors(e.errors()),
-        ) from e
-    return svn.update_user(user)
+@private.put("/update", response_model=UserPublic)
+def update_user(body: UserUpdate, svn: use, uid: curr_uid):
+    return svn.update_user(uid, body)
