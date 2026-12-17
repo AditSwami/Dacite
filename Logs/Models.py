@@ -2,7 +2,7 @@ from pydantic import BaseModel
 import datetime
 
 class DateMap(BaseModel):
-    date: datetime.datetime
+    date: datetime.date
     count: int = 0
     
 class HeatMap(BaseModel):

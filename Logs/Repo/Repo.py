@@ -12,10 +12,11 @@ def get_heatmap(conn: Connection, uid: int, start: datetime, end: datetime) -> l
 
 
 HEATMAP = """
-select d, COUNT(tid) as tasks
-where uid = %(uid)s
+select d::date as date, COUNT(tl.tid) as count
 from generate_series(%(start)s::date, %(end)s::date, '1 day'::interval) as d
-left join task_logs tl on d::date = tl.completion_time::date
+left join task_logs tl
+    on d::date = tl.completion_time::date
+    and tl.uid = %(uid)s
 group by d
 order by d
 """
