@@ -102,9 +102,25 @@ class InitializeTables:
             """
             CREATE TABLE IF NOT EXISTS  "task_logs" (
                 id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-                tid INTEGER NOT NULL REFERENCES "tasks" (id),
+                gid INTEGER NOT NULL,
+                tid INTEGER NOT NULL,
                 creation_time TIMESTAMP NOT NULL,
                 completion_time TIMESTAMP NOT NULL
             )
             """
         )
+        # Logs outlive their task (tasks are deleted once completed), so a log
+        # stores its goal itself and tid no longer points at a live row.
+        # Bring databases created before this change up to date:
+        self.conn.execute('ALTER TABLE "task_logs" ADD COLUMN IF NOT EXISTS gid INTEGER')
+        # fill gid for old logs whose task still exists ...
+        self.conn.execute(
+            """
+            UPDATE "task_logs" tl SET gid = t.gid
+            FROM "tasks" t
+            WHERE t.id = tl.tid AND tl.gid IS NULL
+            """
+        )
+        self.conn.execute('ALTER TABLE "task_logs" ALTER COLUMN gid SET NOT NULL')
+        # ... and drop the foreign key, which would block deleting a completed task.
+        self.conn.execute('ALTER TABLE "task_logs" DROP CONSTRAINT IF EXISTS task_logs_tid_fkey')
