@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS "goals" (
     uid INTEGER NOT NULL REFERENCES "users" (id),
     title VARCHAR(50) NOT NULL,
     description TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'queued' CHECK (status IN ('queued', 'active', 'closed')),
     deadline TIMESTAMP NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP

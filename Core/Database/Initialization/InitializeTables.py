@@ -36,10 +36,29 @@ class InitializeTables:
                 uid INTEGER NOT NULL REFERENCES "users" (id),
                 title VARCHAR(50) NOT NULL,
                 description TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'queued' CHECK (status IN ('queued', 'active', 'closed')),
                 deadline TIMESTAMP NOT NULL,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
+            """
+        )
+        # CREATE TABLE IF NOT EXISTS skips existing tables, so add the column to
+        # databases created before status was introduced (existing goals become 'queued').
+        self.conn.execute(
+            """
+            ALTER TABLE "goals" ADD COLUMN IF NOT EXISTS
+                status TEXT NOT NULL DEFAULT 'queued' CHECK (status IN ('queued', 'active', 'closed'))
+            """
+        )
+        # 'done' was renamed to 'closed': drop the old rule, move existing rows
+        # over, then put the rule back with the current list. Safe to run every start.
+        self.conn.execute('ALTER TABLE "goals" DROP CONSTRAINT IF EXISTS goals_status_check')
+        self.conn.execute("UPDATE \"goals\" SET status = 'closed' WHERE status = 'done'")
+        self.conn.execute(
+            """
+            ALTER TABLE "goals" ADD CONSTRAINT goals_status_check
+                CHECK (status IN ('queued', 'active', 'closed'))
             """
         )
 

@@ -6,8 +6,8 @@ from Goals.Models import Goal, GoalCreate, GoalUpdate
 def create_goal(conn, goal: GoalCreate) -> Goal:
     with conn.cursor(row_factory=class_row(Goal)) as cursor:
         cursor.execute(
-            "INSERT INTO goals (title, description, deadline, uid) VALUES (%s, %s, %s, %s) RETURNING *",
-            (goal.title, goal.description, goal.deadline, goal.uid),
+            "INSERT INTO goals (title, description, deadline, status, uid) VALUES (%s, %s, %s, %s, %s) RETURNING *",
+            (goal.title, goal.description, goal.deadline, goal.status, goal.uid),
         )
         return cursor.fetchone()
     
@@ -24,8 +24,8 @@ def get_goal(conn, goal_id: int, uid: int) -> Goal | None:
 def update_goal(conn, goal_data: GoalUpdate, uid: int) -> Goal | None:
     with conn.cursor(row_factory=class_row(Goal)) as cursor:
         cursor.execute(
-            "UPDATE goals SET title = COALESCE(%s, title), description = COALESCE(%s, description), deadline = COALESCE(%s, deadline), updated_at = CURRENT_TIMESTAMP WHERE id = %s AND uid = %s RETURNING *",
-            (goal_data.title, goal_data.description, goal_data.deadline, goal_data.id, uid),
+            "UPDATE goals SET title = COALESCE(%s, title), description = COALESCE(%s, description), deadline = COALESCE(%s, deadline), status = COALESCE(%s, status), updated_at = CURRENT_TIMESTAMP WHERE id = %s AND uid = %s RETURNING *",
+            (goal_data.title, goal_data.description, goal_data.deadline, goal_data.status, goal_data.id, uid),
         )
         return cursor.fetchone()
     

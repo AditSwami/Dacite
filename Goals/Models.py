@@ -1,7 +1,15 @@
 """All Goal models. Field names match the "goals" table, so no conversion is needed."""
 from datetime import datetime
+from enum import StrEnum
 
 from pydantic import BaseModel, Field
+
+
+class GoalStatus(StrEnum):
+    """Allowed values of goals.status (the DB enforces the same list with a CHECK)."""
+    QUEUED = "queued"
+    ACTIVE = "active"
+    CLOSED = "closed"
 
 
 class GoalBase(BaseModel):
@@ -9,6 +17,7 @@ class GoalBase(BaseModel):
     title: str = Field(min_length=5)
     description: str = Field(min_length=10)
     deadline: datetime
+    status: GoalStatus = GoalStatus.QUEUED  # optional on create; new goals start queued
 
 
 class GoalCreate(GoalBase):
@@ -21,6 +30,7 @@ class GoalUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=5)
     description: str | None = Field(default=None, min_length=10)
     deadline: datetime | None = None
+    status: GoalStatus | None = None
     updated_at: datetime | None = None
 
 
