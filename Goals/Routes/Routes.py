@@ -1,7 +1,8 @@
 from typing_extensions import Annotated
 
 from fastapi import APIRouter, Depends
-from Core.Service.Auth.Auth import get_current_user
+from Core.Service.Security.Auth.Auth import get_current_user
+import Core.Service.Service as CoreService
 from Goals.Models import GoalBase, GoalCreate, GoalUpdate, GoalPublic
 from Goals.Service.Service import GoalsService
 from Core.Database.Connections.GetConn import dbCon
@@ -13,10 +14,9 @@ route = APIRouter(
     dependencies=[Depends(get_current_user)],
     )
 
-def get_goals_service(conn: dbCon) -> GoalsService:
-    return GoalsService(conn)
+service = CoreService.get_service(tag="goal")
 
-gse = Annotated[GoalsService, Depends(get_goals_service)]
+gse = Annotated[GoalsService, Depends(service)]
 curr_uid = Annotated[int, Depends(get_current_user)]
 
 
