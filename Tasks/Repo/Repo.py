@@ -3,7 +3,7 @@ from datetime import datetime
 from psycopg import Connection
 from psycopg.rows import class_row, scalar_row
 
-from Tasks.Models import Task
+from Tasks.Models import Task, TaskUpdate
 
 
 def get_task(conn: Connection, task_id: int, uid: int) -> Task | None:
@@ -18,13 +18,12 @@ def get_task(conn: Connection, task_id: int, uid: int) -> Task | None:
             (task_id, uid),
         )
         return cursor.fetchone()
-
-
-def db_now(conn: Connection) -> datetime:
-    """Current time on the database clock, the same clock that fills created_at."""
-    with conn.cursor(row_factory=scalar_row) as cursor:
-        cursor.execute("SELECT LOCALTIMESTAMP")
-        return cursor.fetchone()
+    
+def update_task(conn: Connection, task: TaskUpdate):
+    with conn.cursor(row_factory=class_row(Task)) as cursor:
+        cursor.execute("UPDATE tasks WHERE id = %(id)s SET title = COALESCE(%(title)s, title), description = COALESCE(%(description)s, description), status = COALESCE(%(status)s, status), deadline = COALESCE(%(deadline)s, deadline)",
+                       task.model_dump()
+                       )
 
 
 def delete_task(conn: Connection, task_id: int) -> None:
