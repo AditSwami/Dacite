@@ -1,9 +1,7 @@
-from datetime import datetime
-
 from psycopg import Connection
 from psycopg.rows import class_row, scalar_row
 
-from Tasks.Models import Task, TaskUpdate
+from Tasks.Models import Task, TaskUpdate, TaskCreate
 
 
 def get_task(conn: Connection, task_id: int, uid: int) -> Task | None:
@@ -19,12 +17,24 @@ def get_task(conn: Connection, task_id: int, uid: int) -> Task | None:
         )
         return cursor.fetchone()
     
+def create_task(conn: Connection, task: TaskCreate) -> Task | None:
+    with conn.cursor(row_factory=class_row(Task)) as cursor:
+        cursor.execute(
+            """
+            INSERT INTO tasks (gid, title, description, status, deadline, created_at, updated_at) VALUES (%(title)s, %(description)s, %(status)s, %(deadline)s)
+            RETURNING *
+            """,
+            task.model_dump(),
+        )
+        return cursor.fetchone()
+
 def update_task(conn: Connection, task: TaskUpdate):
     with conn.cursor(row_factory=class_row(Task)) as cursor:
         cursor.execute("UPDATE tasks WHERE id = %(id)s SET title = COALESCE(%(title)s, title), description = COALESCE(%(description)s, description), status = COALESCE(%(status)s, status), deadline = COALESCE(%(deadline)s, deadline)",
                        task.model_dump()
                        )
 
-
-def delete_task(conn: Connection, task_id: int) -> None:
+#TODO: Fix ts
+def delete_task(conn: Connection, task_id: int) -> bool:
     conn.execute("DELETE FROM tasks WHERE id = %s", (task_id,))
+    return False
