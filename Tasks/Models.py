@@ -38,8 +38,10 @@ class Task(TaskBase):
 
 
 class TaskLogCreate(BaseModel):
-    """Input for recording a task log."""
+    """Input for recording a task log. gid is stored too, because the task
+    row is deleted once completed and can't be joined to afterwards."""
 
+    gid: int
     tid: int
     creation_time: datetime
     completion_time: datetime

@@ -12,6 +12,8 @@ from Core.Service.Exceptions.Exceptions import AppException, UnauthorizedExcepti
 from Core.Service.Service import health_check as hc
 from Users.Routes.Routes import public as public_user_router, private as private_user_router
 from Goals.Routes.Routes import route as goals_router
+from Logs.Routes.Routes import route as logs_router
+from Tasks.Routes.Routes import route as tasks_router
 
 
 @asynccontextmanager
@@ -40,4 +42,6 @@ def health_check(conn: dbCon):
 app.include_router(public_user_router)
 app.include_router(private_user_router)
 app.include_router(goals_router)
+app.include_router(logs_router)
+app.include_router(tasks_router)
 

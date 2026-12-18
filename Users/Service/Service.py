@@ -1,8 +1,8 @@
 from Core.Service.Exceptions.Exceptions import AppException, UnauthorizedException, ValueNotFoundException
 from Users import Models as user_mdls
 from Users.Repo import Repo
-from Core.Service.Service import ph
-from Core.Service.Auth.Auth import encode_uid
+from Core.Service.Security.PasswordHasher import ph
+from Core.Service.Security.Auth.Auth import encode_uid
 
 
 class UserService:

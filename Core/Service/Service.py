@@ -1,9 +1,15 @@
-from argon2 import PasswordHasher
+from collections.abc import Callable
+from typing import Any
+
 from psycopg import Connection
 
 from Core.Service.Exceptions.Exceptions import AppException
+from Core.Database.Connections.GetConn import dbCon
+from Goals.Service.Service import GoalsService
+from Logs.Service.Service import LogService
+from Tasks.Service.Service import TaskService
+from Users.Service.Service import UserService
 
-ph = PasswordHasher()
 
 def health_check(conn: Connection):
     try:
@@ -15,3 +21,37 @@ def health_check(conn: Connection):
             code="database_unavailable",
             status_code=503,
         ) from e
+
+
+def get_log_service(conn: dbCon) -> LogService:
+    return LogService(conn)
+
+
+def get_user_service(conn: dbCon) -> UserService:
+    return UserService(conn)
+
+
+def get_goal_service(conn: dbCon) -> GoalsService:
+    return GoalsService(conn)
+
+
+def get_task_service(conn: dbCon) -> TaskService:
+    return TaskService(conn)
+
+
+def get_service(tag: str) -> Callable[..., Any]:
+    """Return the FastAPI dependency that builds the service for `tag`.
+
+    Use it as `Depends(get_service("user"))`.
+    """
+    match tag:
+        case "user":
+            return get_user_service
+        case "goal":
+            return get_goal_service
+        case "task":
+            return get_task_service
+        case "log":
+            return get_log_service
+        case _:
+            raise ValueError(f"unknown service: {tag}")
