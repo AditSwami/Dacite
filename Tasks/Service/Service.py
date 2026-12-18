@@ -12,11 +12,6 @@ class TaskService:
         self.logs = LogService(conn)
 
     def complete_task(self, task_id: int, uid: int) -> Log:
-        """Log the task as completed, then delete it.
-
-        Both happen in one transaction: a task is never removed without
-        its log, and never logged twice.
-        """
         task = repo.get_task(self.conn, task_id, uid)
         if task is None:
             raise ValueNotFoundException(message="Task not found")
