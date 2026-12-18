@@ -1,11 +1,10 @@
-import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 
 from Core.Service.Security.Auth.Auth import get_current_user
 import Core.Service.Service as CoreService
-from Logs.Models import HeatMap, PublicHeatMap
+from Logs.Models import HeatMap, PublicHeatMap, PublicGoalMap, GoalMap
 from Logs.Service.Service import LogService
 
 
@@ -23,11 +22,16 @@ curr_uid = Annotated[int, Depends(get_current_user)]
 
 @route.get("/heatmap", response_model=PublicHeatMap)
 def get_heatmap(
-    start_date: datetime.datetime,
-    end_date: datetime.datetime,
+    heatmap: Annotated[HeatMap, Query()],
     lse: lse,
     uid: curr_uid,
 ):
-    return lse.get_month_heatmap(
-        HeatMap(uid=uid, start_date=start_date, end_date=end_date)
-    )
+    return lse.get_month_heatmap(heatmap, uid)
+
+@route.get("/goalmap", response_model=PublicGoalMap)
+def get_goalmap(
+    goalmap: Annotated[GoalMap, Query()],
+    lse: lse,
+    uid: curr_uid,
+):
+    return lse.get_goal_heatmap(goalmap, uid)

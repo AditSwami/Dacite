@@ -6,7 +6,6 @@ class DateMap(BaseModel):
     count: int = 0
     
 class HeatMap(BaseModel):
-    uid: int
     start_date: datetime.datetime
     end_date: datetime.datetime
     
@@ -16,7 +15,14 @@ class PublicHeatMap(BaseModel):
     heatmap: list[DateMap]
 
 class GoalMap(HeatMap):
-    gid: str
-    
+    gid: int
+
 class PublicGoalMap(PublicHeatMap):
-    gid: str
+    gid: int
+    
+class Log(BaseModel):
+    uid: int
+    gid: int
+    tid: int
+    completion_time: datetime.datetime
+    creation_time: datetime.datetime
