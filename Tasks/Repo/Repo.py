@@ -30,11 +30,11 @@ def create_task(conn: Connection, task: TaskCreate) -> Task | None:
 
 def update_task(conn: Connection, task: TaskUpdate):
     with conn.cursor(row_factory=class_row(Task)) as cursor:
-        cursor.execute("UPDATE tasks WHERE id = %(id)s SET title = COALESCE(%(title)s, title), description = COALESCE(%(description)s, description), status = COALESCE(%(status)s, status), deadline = COALESCE(%(deadline)s, deadline)",
+        cursor.execute("UPDATE tasks WHERE id = %(id)s SET title = COALESCE(%(title)s, title), description = COALESCE(%(description)s, description), status = COALESCE(%(status)s, status), deadline = COALESCE(%(deadline)s, deadline) RETURNING *",
                        task.model_dump()
                        )
 
-#TODO: Fix ts
 def delete_task(conn: Connection, task_id: int) -> bool:
-    conn.execute("DELETE FROM tasks WHERE id = %s", (task_id,))
-    return False
+    with conn.cursor() as cursor:
+        cursor.execute("DELETE FROM tasks WHERE id = %()s", (task_id, ))
+        return cursor.rowcount > 0

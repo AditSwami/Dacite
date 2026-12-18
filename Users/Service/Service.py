@@ -20,11 +20,11 @@ class UserService:
             )
         return user_mdls.UserAuth(**u.model_dump(), access_token=encode_uid(str(u.id)))
     
-    def get_user(self, user: user_mdls.UserCreate) -> user_mdls.UserAuth:
-        u = Repo.get_user(self.conn, user)
+    def get_user(self, username: str, password: str) -> user_mdls.UserAuth:
+        u = Repo.get_user(self.conn, username)
         if u is not None:
             try:
-                ph.verify(u.password, user.password)
+                ph.verify(u.password, password)
                 return user_mdls.UserAuth(**u.model_dump(), access_token=encode_uid(str(u.id)))
             except:
                 raise UnauthorizedException(

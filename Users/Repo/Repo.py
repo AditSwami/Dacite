@@ -17,9 +17,9 @@ def create_user(conn: Connection, user: UserCreate) -> User | None:
             status_code=409,
         ) from e
 
-def get_user(conn: Connection, user: UserCreate) -> User | None:
+def get_user(conn: Connection, username: str) -> User | None:
     with conn.cursor(row_factory=class_row(User)) as cursor:
-        cursor.execute(sql.SQL("SELECT * FROM users WHERE username = %s"), (user.username,))
+        cursor.execute(sql.SQL("SELECT * FROM users WHERE username = %s"), (username,))
         return cursor.fetchone()
     
 def update_user(conn: Connection, uid: int, user_update: UserUpdate) -> User | None:

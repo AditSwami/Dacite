@@ -29,9 +29,9 @@ curr_uid = Annotated[int, Depends(get_current_user)]
 def create_user(body: UserCreate, use: use):
     return use.create_user(body)
 
-@public.get("/get", response_model=UserAuth)
-def get_user(body: UserCreate, use: use):
-    return use.get_user(body)
+@public.get("/get/{username}/{password}", response_model=UserAuth)
+def get_user(username: str, password: str, use: use):
+    return use.get_user(username=username, password=password)
 
 @private.put("/update", response_model=UserPublic)
 def update_user(body: UserUpdate, use: use, uid: curr_uid):
