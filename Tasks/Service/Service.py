@@ -4,6 +4,9 @@ from Core.Service.Exceptions.Exceptions import ValueNotFoundException
 from Logs.Models import Log
 from Logs.Service.Service import LogService
 import Tasks.Repo.Repo as repo
+from Tasks.Models import TaskCreate
+import Core.Service.Exceptions.Exceptions as ex
+import datetime
 
 
 class TaskService:
@@ -21,9 +24,14 @@ class TaskService:
             gid=task.gid,
             tid=task.id,
             creation_time=task.created_at,
-            completion_time=repo.db_now(self.conn),
+            completion_time=datetime.datetime.now()
         )
         with self.conn.transaction():
             self.logs.add_log(log)
             repo.delete_task(self.conn, task.id)
         return log
+
+    def create_task(self, task: TaskCreate):
+        res = repo.create_task(self.conn, task)
+        if res is None:
+            raise ex.AppException("Failed to create task")
