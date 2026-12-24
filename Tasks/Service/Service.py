@@ -35,3 +35,9 @@ class TaskService:
         res = repo.create_task(self.conn, task)
         if res is None:
             raise ex.AppException("Failed to create task")
+        
+    def get_todays_tasks(self, uid: int):
+        res = repo.get_todays_task(self.conn, uid, datetime.datetime.now())
+        if res is None:
+            raise ex.ValueMissingException("No tasks in goal")
+        return res

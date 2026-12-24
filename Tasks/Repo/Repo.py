@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from psycopg import Connection
 from psycopg.rows import class_row
 
@@ -16,6 +18,19 @@ def get_task(conn: Connection, task_id: int, uid: int) -> Task | None:
             (task_id, uid),
         )
         return cursor.fetchone()
+    
+def get_todays_task(conn: Connection, uid: int, deadline: datetime) -> list[Task] | None:
+    """A task, only if its goal belongs to `uid` (tasks have no uid of their own)."""
+    with conn.cursor(row_factory=class_row(Task)) as cursor:
+        cursor.execute(
+            """
+            SELECT t.* FROM tasks t
+            JOIN goals g ON g.id = t.gid
+            WHERE g.uid = %s AND t.deadline = %s
+            """,
+            (uid, deadline),
+        )
+        return cursor.fetchall()
     
 def create_task(conn: Connection, task: TaskCreate) -> Task | None:
     with conn.cursor(row_factory=class_row(Task)) as cursor:
