@@ -25,10 +25,22 @@ curr_uid = Annotated[int, Depends(get_current_user)]
 def complete_task(task_id: int, tse: tse, uid: curr_uid):
     return tse.complete_task(task_id, uid)
 
+@route.post("/create")
+def create_task(tse: tse, uid: curr_uid, task: models.TaskCreate):
+    return tse.create_task(task=task, uid=uid)
+
 @route.get("/get/todays", response_model=list[models.Task])
 def get_todays_tasks(tse: tse, uid: curr_uid):
     return tse.get_todays_tasks(uid)
 
 @route.get("/get/forGoal/{gid}")
 def get_goals_tasks(tse: tse, uid: curr_uid, gid: int):
-    print()
+    return tse.get_goal_tasks(uid=uid, goal_id=gid)
+
+@route.put("/update")
+def update_goal(tse: tse, uid: curr_uid, task: models.TaskUpdate):
+    return tse.update_task(uid=uid, task=task)
+
+@route.delete("/delete/{tid}")
+def delete_goal(tse: tse, uid: curr_uid, tid: int):
+    return tse.delete_task(uid=uid, task_id=tid)
