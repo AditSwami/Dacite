@@ -1,5 +1,6 @@
 """All User models. Field names match the "users" table, so no conversion is needed."""
 from datetime import datetime
+from typing import Optional
 
 from pydantic import BaseModel, Field
 
@@ -36,4 +37,5 @@ class UserPublic(UserBase):
 class UserAuth(UserPublic):
     """What the API returns: everything except the password."""
     access_token: str
+    refresh_token: Optional[str]
     token_type: str = "bearer"

@@ -15,7 +15,7 @@ class GoalStatus(StrEnum):
 class GoalBase(BaseModel):
     """Fields shared by every Goal model."""
     title: str = Field(min_length=5)
-    description: str = Field(min_length=10)
+    description: str
     deadline: datetime
     status: GoalStatus = GoalStatus.QUEUED  # optional on create; new goals start queued
 

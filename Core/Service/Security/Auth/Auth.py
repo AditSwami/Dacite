@@ -29,3 +29,7 @@ def get_current_user(authorization: Annotated[str | None, Header()]) -> int:
 def encode_uid(uid: str) -> str:
     payload = {"sub": uid, "exp": datetime.now(timezone.utc) + timedelta(hours=1)}
     return jwt.encode(payload, PUBLIC_KEY, algorithm=ALGORITHM)
+
+def refresh_code(uid: str):
+    payload = {"sub": uid, "exp": datetime.now(timezone.utc) + timedelta(days=30)}
+    return jwt.encode(payload, PUBLIC_KEY, algorithm=ALGORITHM)
