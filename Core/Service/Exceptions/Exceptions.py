@@ -77,3 +77,19 @@ def handle_app_exception(exc: AppException) -> dict:
             "details": exc.details,
         }
     }
+
+
+# Expected client errors the app already handles on purpose (bad input, duplicates,
+# missing rows, failed login). They are not logged; every other AppException is.
+HANDLED_EXCEPTIONS: tuple[type[AppException], ...] = (
+    ValueMissingException,
+    UniqueValueException,
+    ValueNotFoundException,
+    UnauthorizedException,
+    ValidationException,
+)
+
+
+def should_log(exc: AppException) -> bool:
+    """True for an AppException that is not one of the expected, handled kinds."""
+    return not isinstance(exc, HANDLED_EXCEPTIONS)

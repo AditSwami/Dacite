@@ -1,8 +1,10 @@
+import argon2
+
 from Core.Service.Exceptions.Exceptions import AppException, UnauthorizedException, ValueNotFoundException
 from Users import Models as user_mdls
 from Users.Repo import Repo
 from Core.Service.Security.PasswordHasher import ph
-from Core.Service.Security.Auth.Auth import encode_uid
+from Core.Service.Security.Auth.Auth import encode_uid, refresh_code
 
 
 class UserService:
@@ -18,20 +20,30 @@ class UserService:
                 code="user_create_failed",
                 status_code=500,
             )
-        return user_mdls.UserAuth(**u.model_dump(), access_token=encode_uid(str(u.id)))
+        return user_mdls.UserAuth(**u.model_dump(), access_token=encode_uid(str(u.id)), refresh_token=refresh_code(str(u.id)))
     
-    def get_user(self, user: user_mdls.UserCreate) -> user_mdls.UserAuth:
-        u = Repo.get_user(self.conn, user)
+    def get_user(self, username: str, password: str) -> user_mdls.UserAuth:
+        u = Repo.get_user(self.conn, username)
         if u is not None:
             try:
-                ph.verify(u.password, user.password)
-                return user_mdls.UserAuth(**u.model_dump(), access_token=encode_uid(str(u.id)))
-            except:
+                ph.verify(u.password, password)
+                return user_mdls.UserAuth(**u.model_dump(), access_token=encode_uid(str(u.id)), refresh_token=refresh_code(str(u.id)))
+            except argon2.exceptions.VerifyMismatchError:
                 raise UnauthorizedException(
                     message="Invalid credentials",
                 )
         else:
             raise ValueNotFoundException(
+                message="User not found",
+                code="user_not_found",
+                status_code=404,
+            )
+
+    def get_user_refresh_token(self, uid: int) -> user_mdls.UserAuth:
+        u = Repo.get_user_refresh_token(self.conn, uid)
+        if u is not None:
+            return user_mdls.UserAuth(**u.model_dump(), access_token=encode_uid(str(u.id)), refresh_token=refresh_code(str(u.id)))
+        raise ValueNotFoundException(
                 message="User not found",
                 code="user_not_found",
                 status_code=404,

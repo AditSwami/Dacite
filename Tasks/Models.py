@@ -20,7 +20,7 @@ class TaskCreate(TaskBase):
 
 class TaskUpdate(BaseModel):
     """Request body for a partial update; None means leave unchanged."""
-
+    id: int
     title: str | None = Field(default=None, min_length=1, max_length=50)
     description: str | None = None
     status: bool | None = None
