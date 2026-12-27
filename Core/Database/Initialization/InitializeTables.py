@@ -92,9 +92,13 @@ class InitializeTables:
             END $$
             """
         )
-        # ... and add updated_at.
+        # ... and add updated_at and removed_at (set when a task is completed or deleted).
         self.conn.execute(
-            'ALTER TABLE "tasks" ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP'
+            """
+            ALTER TABLE "tasks" 
+            ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            ADD COLUMN IF NOT EXISTS removed_at TIMESTAMP
+            """
         )
 
     def task_logs(self):

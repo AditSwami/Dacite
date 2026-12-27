@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends
 
 from Core.Service.Security.Auth.Auth import get_current_user
 import Core.Service.Service as CoreService
-from Logs.Models import Log
+from Logs.Models import DateMap, Log
 from Tasks.Service.Service import TaskService
 import Tasks.Models as models
 
@@ -21,7 +21,7 @@ tse = Annotated[TaskService, Depends(service)]
 curr_uid = Annotated[int, Depends(get_current_user)]
 
 
-@route.post("/complete/{task_id}", response_model=Log)
+@route.post("/complete/{task_id}", response_model=DateMap)
 def complete_task(task_id: int, tse: tse, uid: curr_uid):
     return tse.complete_task(task_id, uid)
 
@@ -36,6 +36,10 @@ def get_todays_tasks(tse: tse, uid: curr_uid):
 @route.get("/get/forGoal/{gid}")
 def get_goals_tasks(tse: tse, uid: curr_uid, gid: int):
     return tse.get_goal_tasks(uid=uid, goal_id=gid)
+
+@route.put("/undoComplete/{tid}")
+def undo_complete(tse: tse, uid: curr_uid, tid: int):
+    return tse.undo_complete(task_id=tid, uid=uid)
 
 @route.put("/update")
 def update_goal(tse: tse, uid: curr_uid, task: models.TaskUpdate):

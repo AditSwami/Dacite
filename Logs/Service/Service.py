@@ -22,3 +22,8 @@ class LogService:
 
     def add_log(self, log: Log) -> None:
         repo.add_log(self.conn, log)
+        
+    def remove_log(self, task_id: int) -> bool:
+        """Remove a task's log. False if it had none."""
+        return repo.remove_log(self.conn, task_id=task_id)
+        

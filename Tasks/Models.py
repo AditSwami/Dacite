@@ -23,7 +23,6 @@ class TaskUpdate(BaseModel):
     id: int
     title: str | None = Field(default=None, min_length=1, max_length=50)
     description: str | None = None
-    status: bool | None = None
     deadline: datetime | None = None
 
 
@@ -32,9 +31,10 @@ class Task(TaskBase):
 
     id: int
     gid: int
-    status: bool
+    status: bool  # True once completed
     created_at: datetime
     updated_at: datetime
+    removed_at: datetime | None = None  # set when completed or deleted; purged 5 minutes later
 
 
 class TaskLogCreate(BaseModel):
