@@ -1,20 +1,26 @@
 import datetime
 
-from pydantic import BaseModel
+from pydantic import AwareDatetime, BaseModel
 
-class InboxBase(BaseModel):
+class MessageBase(BaseModel):
+    """Fields shared by every Message model."""
     title: str
     description: str
-    deadline: datetime.datetime
+    deadline: AwareDatetime  # must include a timezone
     
-class InboxCreate(InboxBase):
-    uid: int
+class MessageCreate(MessageBase):
+    """Request body for creating a message. uid comes from the auth token, not the body."""
     gid: int
     
-class InboxPublic(InboxBase):
+class MessagePublic(MessageBase):
+    """Message information that can be sent to client"""
     id: int
     gid: int
     created_at: datetime.datetime
     
-class InboxUpdate(BaseModel):
-    id: int | None = None
+class MessageUpdate(BaseModel):
+    """Request body for a partial update; None means leave unchanged."""
+    id: int
+    title: str | None = None
+    description: str | None = None
+    deadline: AwareDatetime | None = None

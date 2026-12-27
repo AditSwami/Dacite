@@ -8,6 +8,7 @@ class InitializeTables:
         self.goals()
         self.tasks()
         self.task_logs()
+        self.inbox()
         self.use_timestamptz()
         self.conn.commit()
 
@@ -140,6 +141,21 @@ class InitializeTables:
             """
         )
         self.conn.execute('ALTER TABLE "task_logs" ALTER COLUMN uid SET NOT NULL')
+
+    def inbox(self):
+        self.conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS  "inbox" (
+                id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                uid INTEGER NOT NULL,
+                gid INTEGER NOT NULL,
+                title TEXT NOT NULL,
+                description TEXT,
+                deadline TIMESTAMPTZ NOT NULL,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+            """
+        )
 
     def use_timestamptz(self):
         # Databases created before TIMESTAMPTZ was used have plain TIMESTAMP columns
