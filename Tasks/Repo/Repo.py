@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from psycopg import Connection
 from psycopg.rows import class_row
 
@@ -17,17 +19,17 @@ def get_task(conn: Connection, task_id: int, uid: int) -> Task | None:
         )
         return cursor.fetchone()
     
-def get_todays_task(conn: Connection, uid: int) -> list[Task]:
-    """The user's tasks due today, by the database's clock."""
+def get_todays_task(conn: Connection, uid: int, start: datetime, end: datetime) -> list[Task]:
+    """The user's tasks due from `start` up to, but not including, `end`: their day in their own time zone."""
     with conn.cursor(row_factory=class_row(Task)) as cursor:
         cursor.execute(
             """
             SELECT t.* FROM tasks t
             JOIN goals g ON g.id = t.gid
             WHERE g.uid = %s
-              AND t.deadline >= CURRENT_DATE AND t.deadline < CURRENT_DATE + 1
+              AND t.deadline >= %s AND t.deadline < %s
             """,
-            (uid,),
+            (uid, start, end),
         )
         return cursor.fetchall()
     

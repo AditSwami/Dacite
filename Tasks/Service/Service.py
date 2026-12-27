@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from psycopg import Connection
 
 from Core.Service.Exceptions.Exceptions import ValueNotFoundException
@@ -43,8 +45,8 @@ class TaskService:
             raise ex.AppException("Unable to create task")
         return res
         
-    def get_todays_tasks(self, uid: int) -> list[Task]:
-        res = repo.get_todays_task(self.conn, uid)
+    def get_todays_tasks(self, uid: int, start: datetime, end: datetime) -> list[Task]:
+        res = repo.get_todays_task(self.conn, uid, start, end)
         if res is None:
             raise ex.ValueMissingException("No tasks in goal")
         return res
