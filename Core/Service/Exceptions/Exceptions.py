@@ -59,6 +59,12 @@ class ValidationException(AppException):
     status_code = 422
     default_message = "Validation error"
 
+class TaskLimitExceededException(AppException):
+    """Raised when physical limit is reached preventing action."""
+    code = "too_many_requests"
+    status_code = 429
+    default_message = "Exceeded allowed task limit error"
+
 
 def format_errors(errors) -> list[dict]:
     """Turn pydantic's error list into [{"field", "message"}] for API responses."""

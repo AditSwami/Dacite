@@ -147,13 +147,22 @@ class InitializeTables:
             """
             CREATE TABLE IF NOT EXISTS  "inbox" (
                 id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-                uid INTEGER NOT NULL,
+                uid INTEGER NOT NULL REFERENCES "users" (id),
                 gid INTEGER NOT NULL,
                 title TEXT NOT NULL,
                 description TEXT,
                 deadline TIMESTAMPTZ NOT NULL,
                 created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
             )
+            """
+        )
+        # CREATE TABLE IF NOT EXISTS skips existing tables, so add the foreign key to
+        # databases created before uid referenced users. Safe to run every start.
+        self.conn.execute('ALTER TABLE "inbox" DROP CONSTRAINT IF EXISTS inbox_uid_fkey')
+        self.conn.execute(
+            """
+            ALTER TABLE "inbox" ADD CONSTRAINT inbox_uid_fkey
+                FOREIGN KEY (uid) REFERENCES "users" (id)
             """
         )
 

@@ -1,0 +1,64 @@
+from psycopg.rows import class_row
+
+from Inbox.Model import MessageCreate, MessagePublic
+from psycopg import Connection
+
+
+def check_space(conn: Connection, uid: int) -> int:
+    with conn.cursor() as cursor:
+        cursor.execute(
+            """
+            SELECT id FROM "inbox"
+            WHERE uid = %()s
+            """,
+            (uid, )
+        )
+        return len(cursor.fetchall())
+
+def create_message(conn: Connection, uid: int, message: MessageCreate) -> MessagePublic | None:
+    with conn.cursor(row_factory=class_row(MessagePublic)) as cursor:
+        cursor.execute(
+            """
+            INSERT INTO "inbox" (uid, gid, title, description, deadline)
+            SELECT g.uid, %(uid)s, %(gid)s, %(title)s, %(description)s, %(deadline)s
+            FROM goals g
+            WHERE g.uid = %(uid)s AND g.id = %(gid)s
+            RETURNING *
+            """,
+            {**message.model_dump(), "uid": uid}
+        )
+        return cursor.fetchone()
+    
+def get_message(conn: Connection, uid: int, message_id: int) -> MessagePublic | None:
+    with conn.cursor(row_factory=class_row(MessagePublic)) as cursor:
+        cursor.execute(
+            """
+            SELECT * FROM "inbox"
+            WHERE uid = %(uid)s AND id = %(message_id)s
+            """,
+            {"uid": uid, "message_id": message_id}
+        )
+        return cursor.fetchone() 
+    
+def get_all_messages(conn: Connection, uid: int) -> list[MessagePublic] | None:
+    with conn.cursor(row_factory=class_row(MessagePublic)) as cursor:
+        cursor.execute(
+            """
+            SELECT * FROM "inbox"
+            WHERE uid = %(uid)s
+            """,
+            {"uid": uid}
+        )
+        return cursor.fetchall() 
+    
+def delete_message(conn: Connection, uid: int, message_id: int) -> bool:
+    with conn.cursor(row_factory=class_row(MessagePublic)) as cursor:
+        cursor.execute(
+            """
+            DELETE FROM "inbox"
+            WHERE uid = %(uid)s AND id = %(message_id)s
+            """,
+            {"uid": uid, "message_id": message_id}
+        )
+        return cursor.rowcount > 0 
+    
