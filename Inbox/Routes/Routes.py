@@ -23,3 +23,15 @@ curr_uid = Annotated[int, Depends(get_current_user)]
 @route.post("/create", response_model=MessagePublic)
 def create_message(ise: ise, uid: curr_uid, message: MessageCreate):
     return ise.create_message(uid=uid, message=message)
+
+@route.get("/get/{message_id}", response_model=MessagePublic)
+def get_message(ise: ise, uid: curr_uid, message_id: int):
+    return ise.get_message(uid=uid, message_id=message_id)
+
+@route.get("/getAll", response_model=list[MessagePublic])
+def get_all_messages(ise: ise, uid: curr_uid):
+    return ise.get_all_messages(uid=uid)
+
+@route.delete("/delete/{message_id}", response_model=MessagePublic)
+def delete_messsage(ise: ise, uid: curr_uid, message_id: int):
+    return ise.delete_message(uid=uid, message_id=message_id)
