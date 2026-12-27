@@ -37,3 +37,14 @@ CREATE TABLE IF NOT EXISTS "task_logs" (
     creation_time TIMESTAMPTZ NOT NULL,
     completion_time TIMESTAMPTZ NOT NULL
 );
+
+
+CREATE TABLE IF NOT EXISTS "inbox" (
+    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    uid INTEGER NOT NULL,
+    gid INTEGER NOT NULL,
+    title STRING NOT NULL,
+    description TEXT,
+    deadline TIMESTAMPTZ NOT NULL,
+    creation_time TIMESTAMPTZ NOT NULL,    
+);
