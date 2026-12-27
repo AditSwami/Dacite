@@ -16,7 +16,7 @@ class TaskService:
     def complete_task(self, task_id: int, uid: int) -> DateMap:
         with self.conn.transaction():
             task = repo.complete_task(self.conn, task_id, uid)
-            if task is None:
+            if task is None or task.removed_at is None:
                 raise ValueNotFoundException(message="Task not found")
             log = Log(
                 uid=uid,
