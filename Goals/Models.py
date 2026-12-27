@@ -2,7 +2,7 @@
 from datetime import datetime
 from enum import StrEnum
 
-from pydantic import BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field
 
 
 class GoalStatus(StrEnum):
@@ -16,7 +16,7 @@ class GoalBase(BaseModel):
     """Fields shared by every Goal model."""
     title: str = Field(min_length=5)
     description: str
-    deadline: datetime
+    deadline: AwareDatetime  # must include a timezone
     status: GoalStatus = GoalStatus.QUEUED  # optional on create; new goals start queued
 
 
@@ -29,7 +29,7 @@ class GoalUpdate(BaseModel):
     id: int
     title: str | None = Field(default=None, min_length=5)
     description: str | None = Field(default=None, min_length=10)
-    deadline: datetime | None = None
+    deadline: AwareDatetime | None = None
     status: GoalStatus | None = None
     updated_at: datetime | None = None
 

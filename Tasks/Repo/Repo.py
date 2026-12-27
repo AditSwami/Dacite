@@ -24,7 +24,7 @@ def get_todays_task(conn: Connection, uid: int) -> list[Task]:
             """
             SELECT t.* FROM tasks t
             JOIN goals g ON g.id = t.gid
-            WHERE g.uid = %s AND t.removed_at IS NULL
+            WHERE g.uid = %s
               AND t.deadline >= CURRENT_DATE AND t.deadline < CURRENT_DATE + 1
             """,
             (uid,),
@@ -37,7 +37,7 @@ def get_goals_tasks(conn: Connection, uid: int, goal_id: int) -> list[Task] | No
             """
             SELECT t.* FROM tasks t
             JOIN goals g ON g.id = t.gid
-            WHERE g.id = %(goal_id)s AND g.uid = %(uid)s AND t.removed_at IS NULL
+            WHERE g.id = %(goal_id)s AND g.uid = %(uid)s
             """,
             {"goal_id": goal_id, "uid": uid}
         )
