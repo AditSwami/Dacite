@@ -1,5 +1,7 @@
+import os
 import asyncio
 
+from dotenv import load_dotenv
 from fastapi import FastAPI, Request
 from contextlib import asynccontextmanager
 
@@ -15,10 +17,11 @@ from Users.Routes.Routes import public as public_user_router, private as private
 from Goals.Routes.Routes import route as goals_router
 from Logs.Routes.Routes import route as logs_router
 from Tasks.Routes.Routes import route as tasks_router
+from Inbox.Routes.Routes import route as inbox_router
 
+load_dotenv()
 
-PURGE_INTERVAL_SECONDS = 60
-
+PURGE_INTERVAL_SECONDS = float(os.getenv("PURGE_INTERVAL_SECONDS", 60))
 
 def purge_removed_tasks() -> None:
     with pool.connection() as conn:
@@ -108,4 +111,4 @@ app.include_router(private_user_router)
 app.include_router(goals_router)
 app.include_router(logs_router)
 app.include_router(tasks_router)
-
+app.include_router(inbox_router)
