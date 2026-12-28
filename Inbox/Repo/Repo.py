@@ -20,7 +20,7 @@ def create_message(conn: Connection, uid: int, message: MessageCreate) -> Messag
         cursor.execute(
             """
             INSERT INTO "inbox" (uid, gid, title, description, deadline)
-            SELECT g.uid, %(uid)s, %(gid)s, %(title)s, %(description)s, %(deadline)s
+            SELECT %(uid)s, %(gid)s, %(title)s, %(description)s, %(deadline)s
             FROM goals g
             WHERE g.uid = %(uid)s AND g.id = %(gid)s
             RETURNING *

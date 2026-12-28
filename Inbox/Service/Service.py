@@ -40,10 +40,11 @@ class InboxService:
             raise ex.ValueNotFoundException("Message does not exist")
         return res
     
-    def delete_message(self, uid: int, message_id: int):
+    def delete_message(self, uid: int, message_id: int) -> bool:
         res = repo.delete_message(self.conn, uid=uid, message_id=message_id)
         if not res:
-            raise ex.AppException("Failed to delete message")
+            raise ex.ValueNotFoundException("Message does not exist")
+        return res
         
     #TODO
     def accept_message(self):
