@@ -19,8 +19,7 @@ class MessagePublic(MessageBase):
     created_at: datetime.datetime
     
 class MessageUpdate(BaseModel):
-    """Request body for a partial update; None means leave unchanged."""
-    id: int
+    """Request body for a partial update; None means leave unchanged. id comes from the path."""
     title: str | None = None
     description: str | None = None
     deadline: AwareDatetime | None = None

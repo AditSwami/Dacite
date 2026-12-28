@@ -1,7 +1,7 @@
 import os
 from dotenv import load_dotenv
 from psycopg import Connection
-from Inbox.Model import MessageCreate, MessagePublic
+from Inbox.Model import MessageCreate, MessagePublic, MessageUpdate
 import Inbox.Repo.Repo as repo
 import Core.Service.Exceptions.Exceptions as ex
 
@@ -32,6 +32,12 @@ class InboxService:
         res = repo.get_all_messages(self.conn, uid=uid)
         if res is None:
             raise ex.ValueNotFoundException("No tasks were found")
+        return res
+    
+    def update_message(self, uid: int, message_id: int, message: MessageUpdate) -> MessagePublic:
+        res = repo.update_message(self.conn, uid=uid, message_id=message_id, message=message)
+        if res is None:
+            raise ex.ValueNotFoundException("Message does not exist")
         return res
     
     def delete_message(self, uid: int, message_id: int):

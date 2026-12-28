@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends
 
 from Core.Service.Security.Auth.Auth import get_current_user
 from Core.Service.Service import get_service
-from Inbox.Model import MessageCreate, MessagePublic
+from Inbox.Model import MessageCreate, MessagePublic, MessageUpdate
 from Inbox.Service.Service import InboxService
 
 
@@ -32,6 +32,10 @@ def get_message(ise: ise, uid: curr_uid, message_id: int):
 def get_all_messages(ise: ise, uid: curr_uid):
     return ise.get_all_messages(uid=uid)
 
-@route.delete("/delete/{message_id}", response_model=MessagePublic)
+@route.put("/update/{message_id}", response_model=MessagePublic)
+def update_message(ise: ise, uid: curr_uid, message_id: int, message: MessageUpdate):
+    return ise.update_message(uid=uid, message_id=message_id, message=message)
+
+@route.delete("/delete/{message_id")
 def delete_messsage(ise: ise, uid: curr_uid, message_id: int):
     return ise.delete_message(uid=uid, message_id=message_id)

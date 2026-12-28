@@ -1,6 +1,6 @@
 from psycopg.rows import class_row
 
-from Inbox.Model import MessageCreate, MessagePublic
+from Inbox.Model import MessageCreate, MessagePublic, MessageUpdate
 from psycopg import Connection
 
 
@@ -9,7 +9,7 @@ def check_space(conn: Connection, uid: int) -> int:
         cursor.execute(
             """
             SELECT id FROM "inbox"
-            WHERE uid = %()s
+            WHERE uid = %s
             """,
             (uid, )
         )
@@ -50,6 +50,22 @@ def get_all_messages(conn: Connection, uid: int) -> list[MessagePublic] | None:
             {"uid": uid}
         )
         return cursor.fetchall() 
+    
+def update_message(conn: Connection, uid: int, message_id: int, message: MessageUpdate) -> MessagePublic | None:
+    """Update a message, only if it belongs to `uid`. None fields are left unchanged."""
+    with conn.cursor(row_factory=class_row(MessagePublic)) as cursor:
+        cursor.execute(
+            """
+            UPDATE "inbox"
+            SET title = COALESCE(%(title)s, title),
+                description = COALESCE(%(description)s, description),
+                deadline = COALESCE(%(deadline)s, deadline)
+            WHERE uid = %(uid)s AND id = %(message_id)s
+            RETURNING *
+            """,
+            {**message.model_dump(), "uid": uid, "message_id": message_id}
+        )
+        return cursor.fetchone()
     
 def delete_message(conn: Connection, uid: int, message_id: int) -> bool:
     with conn.cursor(row_factory=class_row(MessagePublic)) as cursor:
