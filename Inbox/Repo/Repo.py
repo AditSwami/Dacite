@@ -8,13 +8,13 @@ def count_messages(conn: Connection, uid: int) -> int:
     with conn.cursor() as cursor:
         cursor.execute(
             """
-            SELECT COUNT(*) AS count 
+            SELECT COUNT(*) AS count
             FROM "inbox"
             WHERE uid = %s
             """,
             (uid, )
         )
-        return cursor.fetchone()[0] if cursor.fetchone() else 0 # type: ignore
+        return cursor.fetchone()["count"]
 
 def create_message(conn: Connection, uid: int, message: MessageCreate) -> MessagePublic | None:
     with conn.cursor(row_factory=class_row(MessagePublic)) as cursor:
