@@ -50,3 +50,10 @@ CREATE TABLE IF NOT EXISTS "inbox" (
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     read TIMESTAMPTZ
 );
+
+CREATE INDEX IF NOT EXISTS goals_uid_idx ON "goals" (uid);
+CREATE INDEX IF NOT EXISTS tasks_gid_idx ON "tasks" (gid);
+CREATE INDEX IF NOT EXISTS tasks_removed_at_idx ON "tasks" (removed_at) WHERE removed_at IS NOT NULL;
+CREATE INDEX IF NOT EXISTS inbox_uid_idx ON "inbox" (uid);
+CREATE INDEX IF NOT EXISTS task_logs_uid_completion_time_idx ON "task_logs" (uid, completion_time);
+CREATE INDEX IF NOT EXISTS task_logs_tid_idx ON "task_logs" (tid);
