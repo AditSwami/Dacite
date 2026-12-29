@@ -12,13 +12,19 @@ class UserBase(BaseModel):
 
 class UserCreate(UserBase):
     """Request body for creating a user (id and created_at come from the DB)."""
-    password: str = Field(min_length=8)
+    password: str = Field(min_length=8, max_length=128)
+
+
+class UserLogin(BaseModel):
+    """Request body for signing in. No minimum lengths, so any wrong password is a plain 401."""
+    username: str
+    password: str = Field(max_length=128)
 
 
 class UserUpdate(BaseModel):
     """Request body for a partial update; None means leave unchanged."""
     username: str | None = Field(default=None, min_length=3, max_length=50)
-    password: str | None = Field(default=None, min_length=8)
+    password: str | None = Field(default=None, min_length=8, max_length=128)
 
 
 class User(UserBase):
