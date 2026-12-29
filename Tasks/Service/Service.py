@@ -1,4 +1,5 @@
 from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from psycopg import Connection
 
@@ -15,7 +16,7 @@ class TaskService:
         self.conn = conn
         self.logs = LogService(conn)
 
-    def complete_task(self, task_id: int, uid: int) -> DateMap:
+    def complete_task(self, task_id: int, uid: int, time_zone: str = "UTC") -> DateMap:
         with self.conn.transaction():
             task = repo.complete_task(self.conn, task_id, uid)
             if task is None or task.removed_at is None:
@@ -24,11 +25,12 @@ class TaskService:
                 uid=uid,
                 gid=task.gid,
                 tid=task.id,
+                title=task.title,
                 creation_time=task.created_at,
                 completion_time=task.removed_at,  # the database's clock, like created_at
             )
             self.logs.add_log(log)
-        return DateMap(date=log.completion_time.date(), count=1)
+        return DateMap(date=log.completion_time.astimezone(ZoneInfo(time_zone)).date(), count=1)
 
     def undo_complete(self, task_id: int, uid: int) -> Task:
         with self.conn.transaction():

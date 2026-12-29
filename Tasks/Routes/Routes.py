@@ -5,6 +5,7 @@ from pydantic import AwareDatetime
 
 from Core.Service.Security.Auth.Auth import get_current_user
 import Core.Service.Service as CoreService
+from Core.Service.TimeZone import UserTimeZone
 from Logs.Models import DateMap, Log
 from Tasks.Service.Service import TaskService
 import Tasks.Models as models
@@ -23,8 +24,9 @@ curr_uid = Annotated[int, Depends(get_current_user)]
 
 
 @route.post("/complete/{task_id}", response_model=DateMap)
-def complete_task(task_id: int, tse: tse, uid: curr_uid):
-    return tse.complete_task(task_id, uid)
+def complete_task(task_id: int, tse: tse, uid: curr_uid, timezone: UserTimeZone = "UTC"):
+    """`timezone` is the user's, so the returned date is the day they see."""
+    return tse.complete_task(task_id, uid, timezone)
 
 @route.post("/create")
 def create_task(tse: tse, uid: curr_uid, task: models.TaskCreate):

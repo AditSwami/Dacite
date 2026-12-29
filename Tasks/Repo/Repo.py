@@ -28,6 +28,7 @@ def get_todays_task(conn: Connection, uid: int, start: datetime, end: datetime) 
             JOIN goals g ON g.id = t.gid
             WHERE g.uid = %s
               AND t.deadline >= %s AND t.deadline < %s
+            ORDER BY t.deadline, t.id
             """,
             (uid, start, end),
         )
@@ -40,6 +41,7 @@ def get_goals_tasks(conn: Connection, uid: int, goal_id: int) -> list[Task]:
             SELECT t.* FROM tasks t
             JOIN goals g ON g.id = t.gid
             WHERE g.id = %(goal_id)s AND g.uid = %(uid)s
+            ORDER BY t.deadline, t.id
             """,
             {"goal_id": goal_id, "uid": uid}
         )

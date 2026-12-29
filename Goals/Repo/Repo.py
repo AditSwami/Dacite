@@ -19,7 +19,7 @@ def create_goal(conn, goal: GoalCreate) -> Goal:
     
 def get_goals(conn, uid: int) -> list[Goal]:
     with conn.cursor(row_factory=class_row(Goal)) as cursor:
-        cursor.execute("SELECT * FROM goals WHERE uid = %s", (uid,))
+        cursor.execute("SELECT * FROM goals WHERE uid = %s ORDER BY created_at, id", (uid,))
         return cursor.fetchall()
 
 def get_goal(conn, goal_id: int, uid: int) -> Goal | None:
@@ -27,6 +27,11 @@ def get_goal(conn, goal_id: int, uid: int) -> Goal | None:
         cursor.execute("SELECT * FROM goals WHERE id = %s AND uid = %s", (goal_id, uid))
         return cursor.fetchone()
     
+def count_active_goals(conn, uid: int) -> int:
+    with conn.cursor() as cursor:
+        cursor.execute("SELECT COUNT(*) AS count FROM goals WHERE uid = %s AND status = 'active'", (uid,))
+        return cursor.fetchone()["count"]
+
 def update_goal(conn, goal_data: GoalUpdate, uid: int) -> Goal | None:
     with conn.cursor(row_factory=class_row(Goal)) as cursor:
         cursor.execute(
