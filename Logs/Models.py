@@ -1,6 +1,8 @@
 from pydantic import AwareDatetime, BaseModel
 import datetime
 
+from Core.Service.TimeZone import UserTimeZone
+
 class DateMap(BaseModel):
     date: datetime.date
     count: int = 0
@@ -8,6 +10,7 @@ class DateMap(BaseModel):
 class HeatMap(BaseModel):
     start_date: datetime.datetime
     end_date: datetime.datetime
+    timezone: UserTimeZone = "UTC"  # the zone whose days are counted
     
 class PublicHeatMap(BaseModel):
     start_date: datetime.datetime
