@@ -7,6 +7,7 @@ import Inbox.Repo.Repo as inbox_repo
 from Tasks.Service.Service import TaskService
 import Core.Service.Exceptions.Exceptions as ex
 from Tasks.Models import Task, TaskCreate
+from Users.Repo import Repo as users_repo
 
 load_dotenv()
 
@@ -18,10 +19,12 @@ class InboxService:
         self.tse = TaskService(conn=self.conn)
         
     def create_message(self, uid: int, message: MessageCreate) -> MessagePublic:
-        messages = inbox_repo.check_space(self.conn, uid=uid)
-        if messages >= MESSAGE_LIMIT:
-            raise ex.TaskLimitExceededException("Exceeded limit on messages")
-        res = inbox_repo.create_message(self.conn, uid=uid, message=message)
+        with self.conn.transaction():
+            # Without the lock, parallel requests all count the same messages and all insert.
+            users_repo.lock_user(self.conn, uid)
+            if inbox_repo.count_messages(self.conn, uid=uid) >= MESSAGE_LIMIT:
+                raise ex.TaskLimitExceededException("Exceeded limit on messages")
+            res = inbox_repo.create_message(self.conn, uid=uid, message=message)
         if res is None:
             raise ex.ValueNotFoundException("Goal not found")
         return res

@@ -32,14 +32,9 @@ def create_user(body: UserCreate, use: use):
 
 @public.post("/login", response_model=UserAuth)
 def login(body: UserLogin, use: use):
-    return use.get_user(username=body.username, password=body.password)
+    return use.get_user(user=body)
 
-# Puts the password in the URL, and so in access logs. Remove once the app uses /users/login.
-@public.get("/get/{username}/{password}", response_model=UserAuth, deprecated=True)
-def get_user(username: str, password: str, use: use):
-    return use.get_user(username=username, password=password)
-
-@public.get("/get", response_model=UserAuth)
+@public.post("/get", response_model=UserAuth)
 def get_user_refresh_token(use: use, uid: refresh_uid):
     return use.get_user_refresh_token(uid=uid)
 

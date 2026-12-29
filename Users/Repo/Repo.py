@@ -27,6 +27,12 @@ def get_user_refresh_token(conn: Connection, uid: int) -> User | None:
         cursor.execute(sql.SQL("SELECT * FROM users WHERE id = %s"), (uid,))
         return cursor.fetchone()
     
+def lock_user(conn: Connection, uid: int) -> None:
+    """Lock the user's row until the transaction ends. Take it before counting toward a
+    per-user limit, so parallel requests can't all pass the check."""
+    with conn.cursor() as cursor:
+        cursor.execute("SELECT 1 FROM users WHERE id = %s FOR UPDATE", (uid,))
+
 def update_user(conn: Connection, uid: int, user_update: UserUpdate) -> User | None:
     try:
         with conn.cursor(row_factory=class_row(User)) as cursor:

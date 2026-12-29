@@ -27,10 +27,10 @@ class UserService:
             )
         return user_mdls.UserAuth(**u.model_dump(), access_token=create_access_token(str(u.id)), refresh_token=create_refresh_token(str(u.id)))
     
-    def get_user(self, username: str, password: str) -> user_mdls.UserAuth:
-        u = Repo.get_user(self.conn, username)
+    def get_user(self, user: user_mdls.UserLogin) -> user_mdls.UserAuth:
+        u = Repo.get_user(self.conn, user.username)
         try:
-            ph.verify(u.password if u is not None else DUMMY_HASH, password)
+            ph.verify(u.password if u is not None else DUMMY_HASH, user.password)
         except (argon2.exceptions.VerificationError, argon2.exceptions.InvalidHashError) as e:
             raise UnauthorizedException(
                 message="Invalid credentials",
