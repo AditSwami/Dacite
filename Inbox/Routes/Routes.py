@@ -6,6 +6,7 @@ from Core.Service.Security.Auth.Auth import get_current_user
 from Core.Service.Service import get_service
 from Inbox.Model import MessageCreate, MessagePublic, MessageUpdate
 from Inbox.Service.Service import InboxService
+from Tasks.Models import Task
 
 
 route = APIRouter(
@@ -31,6 +32,14 @@ def get_message(ise: ise, uid: curr_uid, message_id: int):
 @route.get("/getAll", response_model=list[MessagePublic])
 def get_all_messages(ise: ise, uid: curr_uid):
     return ise.get_all_messages(uid=uid)
+
+@route.post("/accept", response_model=Task)
+def accept_message(ise: ise, uid: curr_uid, message: MessagePublic):
+    return ise.accept_message(uid=uid, message=message)
+
+@route.post("/markUnread/{message_id}")
+def mark_unread(ise: ise, uid: curr_uid, message_id: int):
+    return ise.mark_unread(uid=uid, message_id=message_id)
 
 @route.put("/update", response_model=MessagePublic)
 def update_message(ise: ise, uid: curr_uid, message: MessageUpdate):

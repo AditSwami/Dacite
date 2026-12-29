@@ -69,6 +69,18 @@ def update_message(conn: Connection, uid: int, message: MessageUpdate) -> Messag
         )
         return cursor.fetchone()
     
+def mark_unread(conn: Connection, uid: int, message_id: int) -> bool:
+    with conn.cursor() as cursor:
+        cursor.execute(
+            """
+            UPDATE "inbox"
+            SET read = NULL
+            WHERE uid = %(uid)s AND id = %(message_id)s
+            """,
+            {"uid": uid, "message_id": message_id}
+        )
+        return cursor.rowcount > 0
+    
 def delete_message(conn: Connection, uid: int, message_id: int) -> bool:
     with conn.cursor(row_factory=class_row(MessagePublic)) as cursor:
         cursor.execute(
