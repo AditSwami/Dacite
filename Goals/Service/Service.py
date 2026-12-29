@@ -14,10 +14,6 @@ class GoalsService:
 
     def get_goals(self, uid: int) -> list[GoalPublic]:
         res = Repo.get_goals(self.db_connection, uid)
-        if res is None:
-            raise ValueNotFoundException(
-                message="No goals found for the user",
-            )
         return [to_public(g) for g in res]
     
     def get_goal(self, goal_id: int, uid: int) -> GoalPublic:
@@ -49,9 +45,7 @@ class GoalsService:
     def delete_goal(self, goal_id: int, uid: int) -> bool:
         res = Repo.delete_goal(self.db_connection, goal_id, uid)
         if not res:
-            raise AppException(
-                message="Failed to delete goal",
-                code="goal_delete_failed",
-                status_code=500,
+            raise ValueNotFoundException(
+                message="Goal not found",
             )
         return res

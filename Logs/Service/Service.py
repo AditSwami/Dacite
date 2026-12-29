@@ -1,19 +1,33 @@
+from datetime import datetime, timezone
+
 from psycopg import Connection
 
-from Core.Service.Exceptions.Exceptions import ValueNotFoundException
+from Core.Service.Exceptions.Exceptions import ValidationException, ValueNotFoundException
 from Goals.Repo import Repo as goals_repo
 from Logs.Models import HeatMap, PublicHeatMap, GoalMap, PublicGoalMap, Log
 import Logs.Repo.Repo as repo
+
+
+def check_range(heat_map: HeatMap) -> None:
+    """422 if the range ends before it starts. Dates without a timezone count as UTC, as in the database."""
+    def as_utc(d: datetime) -> datetime:
+        return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+
+    if as_utc(heat_map.end_date) < as_utc(heat_map.start_date):
+        raise ValidationException("end_date must not be before start_date")
+
 
 class LogService:
     def __init__(self, conn: Connection) -> None:
         self.conn = conn
 
     def get_month_heatmap(self, heat_map: HeatMap, uid: int) -> PublicHeatMap:
+        check_range(heat_map)
         repo_res = repo.get_heat_map(self.conn, uid, heat_map.start_date, heat_map.end_date)
         return PublicHeatMap(**heat_map.model_dump(), heatmap=repo_res)
 
     def get_goal_heatmap(self, goalmap: GoalMap, uid: int) -> PublicGoalMap:
+        check_range(goalmap)
         # 404 if the goal doesn't exist or belongs to another user
         if goals_repo.get_goal(self.conn, goalmap.gid, uid) is None:
             raise ValueNotFoundException(message="Goal not found")

@@ -1,3 +1,7 @@
+import psycopg
+from psycopg import errors as pg
+
+
 class AppException(Exception):
     """Base class for all exceptions in the application.
 
@@ -39,6 +43,13 @@ class UniqueValueException(AppException):
     default_message = "Unique value constraint violated"
 
 
+class ConflictException(AppException):
+    """Raised when a request conflicts with the current state of the data."""
+    code = "conflict"
+    status_code = 409
+    default_message = "Request conflicts with the current state of the data"
+
+
 class ValueNotFoundException(AppException):
     """Raised when a value is not found."""
     code = "not_found"
@@ -59,6 +70,19 @@ class ValidationException(AppException):
     status_code = 422
     default_message = "Validation error"
 
+class DatabaseUnavailableException(AppException):
+    """Raised when the database can't be reached or can't serve the request right now."""
+    code = "database_unavailable"
+    status_code = 503
+    default_message = "Database is unavailable"
+
+
+class TaskLimitExceededException(AppException):
+    """Raised when physical limit is reached preventing action."""
+    code = "too_many_requests"
+    status_code = 429
+    default_message = "Exceeded allowed task limit error"
+
 
 def format_errors(errors) -> list[dict]:
     """Turn pydantic's error list into [{"field", "message"}] for API responses."""
@@ -66,6 +90,24 @@ def format_errors(errors) -> list[dict]:
         {"field": ".".join(str(p) for p in e["loc"]), "message": e["msg"]}
         for e in errors
     ]
+
+
+def from_db_error(exc: psycopg.Error) -> AppException:
+    """Pick the AppException for a database error no service handled.
+
+    The database's own message is left out: it can reveal table and column names.
+    """
+    match exc:
+        case pg.UniqueViolation():
+            return UniqueValueException()
+        case pg.ForeignKeyViolation():
+            return ConflictException("A related record does not exist or is still in use")
+        case psycopg.DataError():  # e.g. text too long, or characters Postgres can't store
+            return ValidationException("A value is not valid for its field")
+        case psycopg.OperationalError():  # includes the pool's timeout
+            return DatabaseUnavailableException()
+        case _:
+            return AppException()
 
 
 def handle_app_exception(exc: AppException) -> dict:
@@ -87,6 +129,8 @@ HANDLED_EXCEPTIONS: tuple[type[AppException], ...] = (
     ValueNotFoundException,
     UnauthorizedException,
     ValidationException,
+    ConflictException,
+    TaskLimitExceededException,
 )
 
 

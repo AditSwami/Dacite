@@ -8,6 +8,7 @@ class InitializeTables:
         self.goals()
         self.tasks()
         self.task_logs()
+        self.inbox()
         self.use_timestamptz()
         self.conn.commit()
 
@@ -68,7 +69,7 @@ class InitializeTables:
             """
             CREATE TABLE IF NOT EXISTS  "tasks" (
                 id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-                gid INTEGER NOT NULL REFERENCES "goals" (id),
+                gid INTEGER NOT NULL REFERENCES "goals" (id) ON DELETE CASCADE,
                 title VARCHAR(50) NOT NULL,
                 description TEXT,
                 status BOOLEAN NOT NULL DEFAULT FALSE,
@@ -99,6 +100,15 @@ class InitializeTables:
             ALTER TABLE "tasks" 
             ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
             ADD COLUMN IF NOT EXISTS removed_at TIMESTAMPTZ
+            """
+        )
+        # CREATE TABLE IF NOT EXISTS skips existing tables, so replace the foreign key on
+        # databases created before it cascaded. Safe to run every start.
+        self.conn.execute('ALTER TABLE "tasks" DROP CONSTRAINT IF EXISTS tasks_gid_fkey')
+        self.conn.execute(
+            """
+            ALTER TABLE "tasks" ADD CONSTRAINT tasks_gid_fkey
+                FOREIGN KEY (gid) REFERENCES "goals" (id) ON DELETE CASCADE
             """
         )
 
@@ -140,6 +150,48 @@ class InitializeTables:
             """
         )
         self.conn.execute('ALTER TABLE "task_logs" ALTER COLUMN uid SET NOT NULL')
+
+    def inbox(self):
+        self.conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS  "inbox" (
+                id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                uid INTEGER NOT NULL REFERENCES "users" (id),
+                gid INTEGER NOT NULL REFERENCES "goals" (id) ON DELETE CASCADE,
+                title TEXT NOT NULL,
+                description TEXT,
+                deadline TIMESTAMPTZ NOT NULL,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                read TIMESTAMPTZ
+            )
+            """
+        )
+        # CREATE TABLE IF NOT EXISTS skips existing tables, so add the foreign key to
+        # databases created before uid referenced users. Safe to run every start.
+        self.conn.execute('ALTER TABLE "inbox" DROP CONSTRAINT IF EXISTS inbox_uid_fkey')
+        self.conn.execute(
+            """
+            ALTER TABLE "inbox" ADD CONSTRAINT inbox_uid_fkey
+                FOREIGN KEY (uid) REFERENCES "users" (id)
+            """
+        )
+        # Same for gid. Messages whose goal is already gone can't be accepted and would
+        # block the foreign key, so remove them first, as the cascade would have.
+        self.conn.execute(
+            """
+            DELETE FROM "inbox" i
+            WHERE NOT EXISTS (SELECT 1 FROM "goals" g WHERE g.id = i.gid)
+            """
+        )
+        self.conn.execute('ALTER TABLE "inbox" DROP CONSTRAINT IF EXISTS inbox_gid_fkey')
+        self.conn.execute(
+            """
+            ALTER TABLE "inbox" ADD CONSTRAINT inbox_gid_fkey
+                FOREIGN KEY (gid) REFERENCES "goals" (id) ON DELETE CASCADE
+            """
+        )
+        # Same for read (when the message was read; NULL means unread).
+        self.conn.execute('ALTER TABLE "inbox" ADD COLUMN IF NOT EXISTS read TIMESTAMPTZ')
 
     def use_timestamptz(self):
         # Databases created before TIMESTAMPTZ was used have plain TIMESTAMP columns

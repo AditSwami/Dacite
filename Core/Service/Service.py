@@ -3,9 +3,10 @@ from typing import Any
 
 from psycopg import Connection
 
-from Core.Service.Exceptions.Exceptions import AppException
+from Core.Service.Exceptions.Exceptions import DatabaseUnavailableException
 from Core.Database.Connections.GetConn import dbCon
 from Goals.Service.Service import GoalsService
+from Inbox.Service.Service import InboxService
 from Logs.Service.Service import LogService
 from Tasks.Service.Service import TaskService
 from Users.Service.Service import UserService
@@ -17,11 +18,7 @@ def health_check(conn: Connection):
         conn.execute("SELECT 1")
         return {"status": "ok"}
     except Exception as e:
-        raise AppException(
-            message="Database connection failed",
-            code="database_unavailable",
-            status_code=503,
-        ) from e
+        raise DatabaseUnavailableException("Database connection failed") from e
 
 
 def get_log_service(conn: dbCon) -> LogService:
@@ -39,6 +36,9 @@ def get_goal_service(conn: dbCon) -> GoalsService:
 def get_task_service(conn: dbCon) -> TaskService:
     return TaskService(conn)
 
+def get_inbox_service(conn: dbCon) -> InboxService:
+    return InboxService(conn)
+
 
 def get_service(tag: str) -> Callable[..., Any]:
     """Return the FastAPI dependency that builds the service for `tag`.
@@ -54,6 +54,8 @@ def get_service(tag: str) -> Callable[..., Any]:
             return get_task_service
         case "log":
             return get_log_service
+        case "inbox":
+            return get_inbox_service
         case _:
             raise ValueError(f"unknown service: {tag}")
         

@@ -33,10 +33,9 @@ class UserService:
                     message="Invalid credentials",
                 )
         else:
-            raise ValueNotFoundException(
-                message="User not found",
-                code="user_not_found",
-                status_code=404,
+            # Same answer as a wrong password, so logins can't reveal which usernames exist.
+            raise UnauthorizedException(
+                message="Invalid credentials",
             )
 
     def get_user_refresh_token(self, uid: int) -> user_mdls.UserAuth:
