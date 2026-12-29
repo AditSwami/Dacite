@@ -8,10 +8,9 @@ def count_messages(conn: Connection, uid: int) -> int:
     with conn.cursor() as cursor:
         cursor.execute(
             """
-            SELECT uid, COUNT(*) AS count 
+            SELECT COUNT(*) AS count 
             FROM "inbox"
             WHERE uid = %s
-            GROUP BY uid
             """,
             (uid, )
         )
