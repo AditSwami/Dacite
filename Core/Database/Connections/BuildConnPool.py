@@ -9,7 +9,8 @@ DB_URL = os.getenv("DB_URL", "")
 
 pool = ConnectionPool(
     conninfo=DB_URL,
-    kwargs={"row_factory": dict_row},
+    # Every session runs in UTC, so CURRENT_DATE, ::date and returned datetimes are UTC.
+    kwargs={"row_factory": dict_row, "options": "-c timezone=UTC"},
     open=False,
     min_size=2,
     max_size=10,

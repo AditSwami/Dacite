@@ -1,4 +1,4 @@
-from typing import Annotated
+import asyncio
 
 from fastapi import FastAPI, Request
 from contextlib import asynccontextmanager
@@ -10,11 +10,30 @@ from Core.Database.Connections.BuildConnPool import pool
 from Core.Database.Initialization.InitializeTables import InitializeTables
 from Core.Service.Exceptions.Exceptions import AppException, UnauthorizedException, handle_app_exception, should_log
 from Core.Service.Logging.Logger import get_logger
-from Core.Service.Service import health_check as hc
+from Core.Service.Service import health_check as hc, purge_old_tasks
 from Users.Routes.Routes import public as public_user_router, private as private_user_router
 from Goals.Routes.Routes import route as goals_router
 from Logs.Routes.Routes import route as logs_router
 from Tasks.Routes.Routes import route as tasks_router
+
+
+PURGE_INTERVAL_SECONDS = 60
+
+
+def purge_removed_tasks() -> None:
+    with pool.connection() as conn:
+        purge_old_tasks(conn)
+
+
+async def purge_loop() -> None:
+    """Every minute, delete tasks whose undo window has passed. One loop per server process."""
+    while True:
+        try:
+            # The query blocks, so run it on a worker thread, not the event loop.
+            await asyncio.to_thread(purge_removed_tasks)
+        except Exception:
+            logger.exception("Task purge failed")
+        await asyncio.sleep(PURGE_INTERVAL_SECONDS)
 
 
 @asynccontextmanager
@@ -23,10 +42,15 @@ async def lifespan(app: FastAPI):
     pool.open()
     with pool.connection() as conn:
         InitializeTables(conn=conn)
-    yield
-    # Shutdown code
-    pool.close()
-        
+    purger = asyncio.create_task(purge_loop())
+    try:
+        yield
+    finally:
+        # Shutdown code
+        purger.cancel()
+        await asyncio.gather(purger, return_exceptions=True)
+        pool.close()
+
 app = FastAPI(lifespan=lifespan)
 
 logger = get_logger()

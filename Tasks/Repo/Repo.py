@@ -13,44 +13,120 @@ def get_task(conn: Connection, task_id: int, uid: int) -> Task | None:
             """
             SELECT t.* FROM tasks t
             JOIN goals g ON g.id = t.gid
-            WHERE t.id = %s AND g.uid = %s
+            WHERE t.id = %s AND g.uid = %s AND t.removed_at IS NULL
             """,
             (task_id, uid),
         )
         return cursor.fetchone()
     
-def get_todays_task(conn: Connection, uid: int, deadline: datetime) -> list[Task] | None:
-    """A task, only if its goal belongs to `uid` (tasks have no uid of their own)."""
+def get_todays_task(conn: Connection, uid: int, start: datetime, end: datetime) -> list[Task]:
+    """The user's tasks due from `start` up to, but not including, `end`: their day in their own time zone."""
     with conn.cursor(row_factory=class_row(Task)) as cursor:
         cursor.execute(
             """
             SELECT t.* FROM tasks t
             JOIN goals g ON g.id = t.gid
-            WHERE g.uid = %s AND t.deadline = %s
+            WHERE g.uid = %s
+              AND t.deadline >= %s AND t.deadline < %s
             """,
-            (uid, deadline),
+            (uid, start, end),
         )
         return cursor.fetchall()
     
-def create_task(conn: Connection, task: TaskCreate) -> Task | None:
+def get_goals_tasks(conn: Connection, uid: int, goal_id: int) -> list[Task] | None:
     with conn.cursor(row_factory=class_row(Task)) as cursor:
         cursor.execute(
             """
-            INSERT INTO tasks (gid, title, description, status, deadline) VALUES (%(title)s, %(description)s, %(status)s, %(deadline)s)
+            SELECT t.* FROM tasks t
+            JOIN goals g ON g.id = t.gid
+            WHERE g.id = %(goal_id)s AND g.uid = %(uid)s
+            """,
+            {"goal_id": goal_id, "uid": uid}
+        )
+        return cursor.fetchall()
+    
+def create_task(conn: Connection, task: TaskCreate, uid: int) -> Task | None:
+    with conn.cursor(row_factory=class_row(Task)) as cursor:
+        cursor.execute(
+            """
+            INSERT INTO tasks (gid, title, description, deadline)
+            SELECT g.id, %(title)s, %(description)s, %(deadline)s
+            FROM goals g
+            WHERE g.uid = %(uid)s AND g.id = %(gid)s
             RETURNING *
             """,
-            task.model_dump(),
+            {**task.model_dump(), "uid": uid},
         )
         return cursor.fetchone()
 
-def update_task(conn: Connection, task: TaskUpdate) -> Task | None:
+def update_task(conn: Connection, task: TaskUpdate, uid: int) -> Task | None:
+    """Update a task, only if its goal belongs to `uid`. None fields are left unchanged."""
     with conn.cursor(row_factory=class_row(Task)) as cursor:
-        cursor.execute("UPDATE tasks SET title = COALESCE(%(title)s, title), description = COALESCE(%(description)s, description), status = COALESCE(%(status)s, status), deadline = COALESCE(%(deadline)s, deadline) WHERE id = %(id)s RETURNING *",
-                       task.model_dump()
-                       )
-        cursor.fetchone()
+        cursor.execute(
+            """
+            UPDATE tasks t
+            SET title = COALESCE(%(title)s, t.title),
+                description = COALESCE(%(description)s, t.description),
+                deadline = COALESCE(%(deadline)s, t.deadline),
+                updated_at = CURRENT_TIMESTAMP
+            FROM goals g
+            WHERE t.id = %(id)s AND g.uid = %(uid)s AND g.id = t.gid
+              AND t.removed_at IS NULL
+            RETURNING t.*
+            """,
+            {**task.model_dump(), "uid": uid},
+        )
+        return cursor.fetchone()
+    
+def complete_task(conn: Connection, task_id: int, uid: int) -> Task | None:
+    """Mark a task completed and start its undo window. None if it is missing,
+    not the user's, or already removed, so a task can't be completed twice."""
+    with conn.cursor(row_factory=class_row(Task)) as cursor:
+        cursor.execute(
+            """
+            UPDATE tasks t
+            SET status = TRUE,
+                removed_at = CURRENT_TIMESTAMP,
+                updated_at = CURRENT_TIMESTAMP
+            FROM goals g
+            WHERE t.id = %(id)s AND g.uid = %(uid)s AND g.id = t.gid
+              AND t.removed_at IS NULL
+            RETURNING t.*
+            """,
+            {"id": task_id, "uid": uid},
+        )
+        return cursor.fetchone()
 
-def delete_task(conn: Connection, task_id: int) -> bool:
+def undo_complete(conn: Connection, task_id: int, uid: int) -> Task | None:
+    """Restore a task completed or deleted in the last 5 minutes."""
+    with conn.cursor(row_factory=class_row(Task)) as cursor:
+        cursor.execute(
+            """
+            UPDATE tasks t
+            SET status = FALSE,
+                removed_at = NULL,
+                updated_at = CURRENT_TIMESTAMP
+            FROM goals g
+            WHERE t.id = %(id)s AND g.uid = %(uid)s AND g.id = t.gid
+              AND t.removed_at > CURRENT_TIMESTAMP - INTERVAL '5 minutes'
+            RETURNING t.*
+            """,
+            {"uid": uid, "id": task_id},
+        )
+        return cursor.fetchone()
+
+def delete_task(conn: Connection, task_id: int, uid: int) -> bool:
+    """Hide a task and start its undo window; the purge loop deletes the row."""
     with conn.cursor() as cursor:
-        cursor.execute("DELETE FROM tasks WHERE id = %s", (task_id, ))
+        cursor.execute(
+            """
+            UPDATE tasks t
+            SET removed_at = CURRENT_TIMESTAMP,
+                updated_at = CURRENT_TIMESTAMP
+            FROM goals g
+            WHERE t.id = %(task)s AND g.uid = %(uid)s AND g.id = t.gid
+              AND t.removed_at IS NULL
+            """,
+            {"task": task_id, "uid": uid}
+        )
         return cursor.rowcount > 0

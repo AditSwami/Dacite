@@ -31,5 +31,14 @@ def update_goal(conn, goal_data: GoalUpdate, uid: int) -> Goal | None:
     
 def delete_goal(conn, goal_id: int, uid: int) -> bool:
     with conn.cursor(row_factory=class_row(Goal)) as cursor:
+        # Removed tasks waiting to be purged still reference the goal and would block this.
+        cursor.execute(
+            """
+            DELETE FROM tasks t
+            USING goals g
+            WHERE g.id = t.gid AND g.id = %s AND g.uid = %s AND t.removed_at IS NOT NULL
+            """,
+            (goal_id, uid),
+        )
         cursor.execute("DELETE FROM goals WHERE id = %s AND uid = %s", (goal_id, uid))
         return cursor.rowcount > 0

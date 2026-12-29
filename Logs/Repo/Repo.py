@@ -43,3 +43,14 @@ def add_log(conn: Connection, log: Log) -> None:
             "VALUES (%(creation_time)s, %(completion_time)s, %(gid)s, %(uid)s, %(tid)s)",
             log.model_dump(),
         )
+
+def remove_log(conn: Connection, task_id: int) -> bool:
+    with conn.cursor() as cursor:
+        cursor.execute(
+            """
+            DELETE FROM task_logs t
+            WHERE t.tid = %s
+            """,
+            (task_id, )
+            )
+        return cursor.rowcount > 0

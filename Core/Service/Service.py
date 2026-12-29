@@ -9,6 +9,7 @@ from Goals.Service.Service import GoalsService
 from Logs.Service.Service import LogService
 from Tasks.Service.Service import TaskService
 from Users.Service.Service import UserService
+import Core.Repo.Repo as repo
 
 
 def health_check(conn: Connection):
@@ -55,3 +56,8 @@ def get_service(tag: str) -> Callable[..., Any]:
             return get_log_service
         case _:
             raise ValueError(f"unknown service: {tag}")
+        
+    
+def purge_old_tasks(conn: Connection) -> None:
+    """Run one purge. app.py's purge_loop calls this every minute."""
+    repo.purge_tasks_db(conn=conn)

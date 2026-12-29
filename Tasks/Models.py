@@ -1,7 +1,7 @@
 """All Task and TaskLog models. Field names match the tables, so no conversion is needed."""
 from datetime import datetime
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import AwareDatetime, BaseModel, Field, model_validator
 
 
 class TaskBase(BaseModel):
@@ -9,7 +9,7 @@ class TaskBase(BaseModel):
 
     title: str = Field(min_length=1, max_length=50)  # tasks.title is VARCHAR(50)
     description: str | None = None
-    deadline: datetime
+    deadline: AwareDatetime  # must include a timezone
 
 
 class TaskCreate(TaskBase):
@@ -23,8 +23,7 @@ class TaskUpdate(BaseModel):
     id: int
     title: str | None = Field(default=None, min_length=1, max_length=50)
     description: str | None = None
-    status: bool | None = None
-    deadline: datetime | None = None
+    deadline: AwareDatetime | None = None
 
 
 class Task(TaskBase):
@@ -32,9 +31,10 @@ class Task(TaskBase):
 
     id: int
     gid: int
-    status: bool
+    status: bool  # True once completed
     created_at: datetime
     updated_at: datetime
+    removed_at: datetime | None = None  # set when completed or deleted; purged 5 minutes later
 
 
 class TaskLogCreate(BaseModel):

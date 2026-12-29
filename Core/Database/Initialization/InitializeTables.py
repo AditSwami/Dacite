@@ -8,6 +8,7 @@ class InitializeTables:
         self.goals()
         self.tasks()
         self.task_logs()
+        self.use_timestamptz()
         self.conn.commit()
 
     def users(self):
@@ -17,15 +18,15 @@ class InitializeTables:
                 id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
                 username TEXT NOT NULL UNIQUE,
                 password TEXT NOT NULL,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
             )
             """
         )
         # CREATE TABLE IF NOT EXISTS skips tables that already exist, so add
         # the column to databases created before updated_at was introduced.
         self.conn.execute(
-            'ALTER TABLE "users" ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP'
+            'ALTER TABLE "users" ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP'
         )
 
     def goals(self):
@@ -37,9 +38,9 @@ class InitializeTables:
                 title VARCHAR(50) NOT NULL,
                 description TEXT NOT NULL,
                 status TEXT NOT NULL DEFAULT 'queued' CHECK (status IN ('queued', 'active', 'closed')),
-                deadline TIMESTAMP NOT NULL,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                deadline TIMESTAMPTZ NOT NULL,
+                created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
             )
             """
         )
@@ -71,9 +72,9 @@ class InitializeTables:
                 title VARCHAR(50) NOT NULL,
                 description TEXT,
                 status BOOLEAN NOT NULL DEFAULT FALSE,
-                deadline TIMESTAMP NOT NULL,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                deadline TIMESTAMPTZ NOT NULL,
+                created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
             )
             """
         )
@@ -92,9 +93,13 @@ class InitializeTables:
             END $$
             """
         )
-        # ... and add updated_at.
+        # ... and add updated_at and removed_at (set when a task is completed or deleted).
         self.conn.execute(
-            'ALTER TABLE "tasks" ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP'
+            """
+            ALTER TABLE "tasks" 
+            ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+            ADD COLUMN IF NOT EXISTS removed_at TIMESTAMPTZ
+            """
         )
 
     def task_logs(self):
@@ -105,8 +110,8 @@ class InitializeTables:
                 uid INTEGER NOT NULL,
                 gid INTEGER NOT NULL,
                 tid INTEGER NOT NULL,
-                creation_time TIMESTAMP NOT NULL,
-                completion_time TIMESTAMP NOT NULL
+                creation_time TIMESTAMPTZ NOT NULL,
+                completion_time TIMESTAMPTZ NOT NULL
             )
             """
         )
@@ -135,3 +140,26 @@ class InitializeTables:
             """
         )
         self.conn.execute('ALTER TABLE "task_logs" ALTER COLUMN uid SET NOT NULL')
+
+    def use_timestamptz(self):
+        # Databases created before TIMESTAMPTZ was used have plain TIMESTAMP columns
+        # holding UTC values. Convert them; already converted columns are skipped.
+        self.conn.execute(
+            """
+            DO $$
+            DECLARE c record;
+            BEGIN
+                FOR c IN
+                    SELECT table_name, column_name FROM information_schema.columns
+                    WHERE table_schema = 'public'
+                      AND table_name IN ('users', 'goals', 'tasks', 'task_logs')
+                      AND data_type = 'timestamp without time zone'
+                LOOP
+                    EXECUTE format(
+                        'ALTER TABLE %I ALTER COLUMN %I TYPE TIMESTAMPTZ USING %I AT TIME ZONE ''UTC''',
+                        c.table_name, c.column_name, c.column_name
+                    );
+                END LOOP;
+            END $$
+            """
+        )
