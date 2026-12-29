@@ -5,12 +5,14 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, Request
 from contextlib import asynccontextmanager
 
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+import psycopg
 
 from Core.Database.Connections.GetConn import dbCon
 from Core.Database.Connections.BuildConnPool import pool
 from Core.Database.Initialization.InitializeTables import InitializeTables
-from Core.Service.Exceptions.Exceptions import AppException, UnauthorizedException, handle_app_exception, should_log
+from Core.Service.Exceptions.Exceptions import AppException, ValidationException, format_errors, from_db_error, handle_app_exception, should_log
 from Core.Service.Logging.Logger import get_logger
 from Core.Service.Service import health_check as hc, purge_old_tasks
 from Users.Routes.Routes import public as public_user_router, private as private_user_router
@@ -78,6 +80,39 @@ async def app_exception_handler(request: Request, exc: AppException):
     return JSONResponse(
         status_code=exc.status_code,
         content=handle_app_exception(exc),
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def request_validation_handler(request: Request, exc: RequestValidationError):
+    # Same error shape as AppException instead of FastAPI's {"detail": [...]}.
+    error = ValidationException(details=format_errors(exc.errors()))
+    return JSONResponse(
+        status_code=error.status_code,
+        content=handle_app_exception(error),
+    )
+
+
+@app.exception_handler(psycopg.Error)
+async def database_exception_handler(request: Request, exc: psycopg.Error):
+    # Services turn the database errors they expect into AppExceptions. Any other
+    # one ends up here and is always logged, because a check was missed or the
+    # database is down.
+    error = from_db_error(exc)
+    logger.error(
+        "%s %s -> %s: %s",
+        request.method, request.url.path, type(exc).__name__, exc,
+        exc_info=(type(exc), exc, exc.__traceback__),
+        extra={
+            "code": error.code,
+            "status_code": error.status_code,
+            "method": request.method,
+            "path": request.url.path,
+        },
+    )
+    return JSONResponse(
+        status_code=error.status_code,
+        content=handle_app_exception(error),
     )
 
 

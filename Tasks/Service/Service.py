@@ -2,12 +2,12 @@ from datetime import datetime
 
 from psycopg import Connection
 
-from Core.Service.Exceptions.Exceptions import ValueNotFoundException
+from Core.Service.Exceptions.Exceptions import ValidationException, ValueNotFoundException
+from Goals.Repo import Repo as goals_repo
 from Logs.Models import DateMap, Log
 from Logs.Service.Service import LogService
 import Tasks.Repo.Repo as repo
 from Tasks.Models import Task, TaskCreate, TaskUpdate
-import Core.Service.Exceptions.Exceptions as ex
 
 
 class TaskService:
@@ -42,29 +42,28 @@ class TaskService:
     def create_task(self, task: TaskCreate, uid: int) -> Task:
         res = repo.create_task(self.conn, task, uid)
         if res is None:
-            raise ex.AppException("Unable to create task")
+            raise ValueNotFoundException("Goal not found")
         return res
         
     def get_todays_tasks(self, uid: int, start: datetime, end: datetime) -> list[Task]:
-        res = repo.get_todays_task(self.conn, uid, start, end)
-        if res is None:
-            raise ex.ValueMissingException("No tasks in goal")
-        return res
+        if end < start:
+            raise ValidationException("end must not be before start")
+        return repo.get_todays_task(self.conn, uid, start, end)
     
     def get_goal_tasks(self, uid: int, goal_id: int) -> list[Task]:
-        res = repo.get_goals_tasks(self.conn, uid, goal_id)
-        if res is None:
-            raise ex.AppException("Unable to get tasks")
-        return res
+        # 404 if the goal doesn't exist or belongs to another user; a goal without tasks gives []
+        if goals_repo.get_goal(self.conn, goal_id, uid) is None:
+            raise ValueNotFoundException("Goal not found")
+        return repo.get_goals_tasks(self.conn, uid, goal_id)
     
     def update_task(self, uid: int, task: TaskUpdate) -> Task:
         res = repo.update_task(self.conn, task, uid)
         if res is None:
-            raise ex.AppException(message="Unable to update task")
+            raise ValueNotFoundException("Task not found")
         return res
     
     def delete_task(self, uid: int, task_id: int) -> bool:
         res = repo.delete_task(self.conn, task_id=task_id, uid=uid)
         if not res:
-            raise ex.AppException(message="Unable to delete task")
+            raise ValueNotFoundException("Task not found")
         return res

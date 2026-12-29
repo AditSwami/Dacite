@@ -3,7 +3,7 @@ from typing import Any
 
 from psycopg import Connection
 
-from Core.Service.Exceptions.Exceptions import AppException
+from Core.Service.Exceptions.Exceptions import DatabaseUnavailableException
 from Core.Database.Connections.GetConn import dbCon
 from Goals.Service.Service import GoalsService
 from Inbox.Service.Service import InboxService
@@ -18,11 +18,7 @@ def health_check(conn: Connection):
         conn.execute("SELECT 1")
         return {"status": "ok"}
     except Exception as e:
-        raise AppException(
-            message="Database connection failed",
-            code="database_unavailable",
-            status_code=503,
-        ) from e
+        raise DatabaseUnavailableException("Database connection failed") from e
 
 
 def get_log_service(conn: dbCon) -> LogService:

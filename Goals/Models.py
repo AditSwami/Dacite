@@ -14,7 +14,7 @@ class GoalStatus(StrEnum):
 
 class GoalBase(BaseModel):
     """Fields shared by every Goal model."""
-    title: str = Field(min_length=5)
+    title: str = Field(min_length=5, max_length=50)  # goals.title is VARCHAR(50)
     description: str
     deadline: AwareDatetime  # must include a timezone
     status: GoalStatus = GoalStatus.QUEUED  # optional on create; new goals start queued
@@ -27,7 +27,7 @@ class GoalCreate(GoalBase):
 class GoalUpdate(BaseModel):
     """Request body for a partial update; None means leave unchanged."""
     id: int
-    title: str | None = Field(default=None, min_length=5)
+    title: str | None = Field(default=None, min_length=5, max_length=50)
     description: str | None = Field(default=None, min_length=10)
     deadline: AwareDatetime | None = None
     status: GoalStatus | None = None

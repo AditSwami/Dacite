@@ -1,15 +1,21 @@
+from psycopg.errors import ForeignKeyViolation
 from psycopg.rows import class_row
 
+from Core.Service.Exceptions.Exceptions import ValueNotFoundException
 from Goals.Models import Goal, GoalCreate, GoalUpdate
 
 
 def create_goal(conn, goal: GoalCreate) -> Goal:
-    with conn.cursor(row_factory=class_row(Goal)) as cursor:
-        cursor.execute(
-            "INSERT INTO goals (title, description, deadline, status, uid) VALUES (%s, %s, %s, %s, %s) RETURNING *",
-            (goal.title, goal.description, goal.deadline, goal.status, goal.uid),
-        )
-        return cursor.fetchone()
+    try:
+        with conn.cursor(row_factory=class_row(Goal)) as cursor:
+            cursor.execute(
+                "INSERT INTO goals (title, description, deadline, status, uid) VALUES (%s, %s, %s, %s, %s) RETURNING *",
+                (goal.title, goal.description, goal.deadline, goal.status, goal.uid),
+            )
+            return cursor.fetchone()
+    except ForeignKeyViolation as e:
+        # The token is valid but its user no longer exists.
+        raise ValueNotFoundException(message="User not found", code="user_not_found") from e
     
 def get_goals(conn, uid: int) -> list[Goal]:
     with conn.cursor(row_factory=class_row(Goal)) as cursor:

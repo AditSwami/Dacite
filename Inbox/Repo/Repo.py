@@ -40,7 +40,7 @@ def get_message(conn: Connection, uid: int, message_id: int) -> MessagePublic | 
         )
         return cursor.fetchone() 
     
-def get_all_messages(conn: Connection, uid: int) -> list[MessagePublic] | None:
+def get_all_messages(conn: Connection, uid: int) -> list[MessagePublic]:
     with conn.cursor(row_factory=class_row(MessagePublic)) as cursor:
         cursor.execute(
             """

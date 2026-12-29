@@ -33,7 +33,7 @@ def get_todays_task(conn: Connection, uid: int, start: datetime, end: datetime) 
         )
         return cursor.fetchall()
     
-def get_goals_tasks(conn: Connection, uid: int, goal_id: int) -> list[Task] | None:
+def get_goals_tasks(conn: Connection, uid: int, goal_id: int) -> list[Task]:
     with conn.cursor(row_factory=class_row(Task)) as cursor:
         cursor.execute(
             """

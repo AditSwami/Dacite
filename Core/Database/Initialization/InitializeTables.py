@@ -157,7 +157,7 @@ class InitializeTables:
             CREATE TABLE IF NOT EXISTS  "inbox" (
                 id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
                 uid INTEGER NOT NULL REFERENCES "users" (id),
-                gid INTEGER NOT NULL,
+                gid INTEGER NOT NULL REFERENCES "goals" (id) ON DELETE CASCADE,
                 title TEXT NOT NULL,
                 description TEXT,
                 deadline TIMESTAMPTZ NOT NULL,
@@ -173,6 +173,21 @@ class InitializeTables:
             """
             ALTER TABLE "inbox" ADD CONSTRAINT inbox_uid_fkey
                 FOREIGN KEY (uid) REFERENCES "users" (id)
+            """
+        )
+        # Same for gid. Messages whose goal is already gone can't be accepted and would
+        # block the foreign key, so remove them first, as the cascade would have.
+        self.conn.execute(
+            """
+            DELETE FROM "inbox" i
+            WHERE NOT EXISTS (SELECT 1 FROM "goals" g WHERE g.id = i.gid)
+            """
+        )
+        self.conn.execute('ALTER TABLE "inbox" DROP CONSTRAINT IF EXISTS inbox_gid_fkey')
+        self.conn.execute(
+            """
+            ALTER TABLE "inbox" ADD CONSTRAINT inbox_gid_fkey
+                FOREIGN KEY (gid) REFERENCES "goals" (id) ON DELETE CASCADE
             """
         )
         # Same for read (when the message was read; NULL means unread).
