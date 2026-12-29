@@ -4,16 +4,16 @@ from Inbox.Model import MessageCreate, MessagePublic, MessageUpdate
 from psycopg import Connection
 
 
-def check_space(conn: Connection, uid: int) -> int:
+def count_messages(conn: Connection, uid: int) -> int:
     with conn.cursor() as cursor:
         cursor.execute(
             """
-            SELECT id FROM "inbox"
+            SELECT COUNT(*) AS count FROM "inbox"
             WHERE uid = %s
             """,
             (uid, )
         )
-        return len(cursor.fetchall())
+        return cursor.fetchone()["count"]
 
 def create_message(conn: Connection, uid: int, message: MessageCreate) -> MessagePublic | None:
     with conn.cursor(row_factory=class_row(MessagePublic)) as cursor:
@@ -46,7 +46,7 @@ def get_all_messages(conn: Connection, uid: int) -> list[MessagePublic]:
             """
             SELECT * FROM "inbox"
             WHERE uid = %(uid)s
-            ORDER BY created_at DESC
+            ORDER BY created_at DESC, id DESC
             """,
             {"uid": uid}
         )
