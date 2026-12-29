@@ -5,6 +5,7 @@ from psycopg import Connection
 from Core.Service.Exceptions.Exceptions import ValidationException, ValueNotFoundException
 from Goals.Repo import Repo as goals_repo
 from Logs.Models import HeatMap, PublicHeatMap, GoalMap, PublicGoalMap, Log
+from Logs.Models import CompletedTask, GoalReview, PublicReview, ReviewRange
 import Logs.Repo.Repo as repo
 
 
@@ -33,6 +34,24 @@ class LogService:
             raise ValueNotFoundException(message="Goal not found")
         repo_res = repo.get_goal_map(self.conn, uid, goalmap.gid, goalmap.start_date, goalmap.end_date)
         return PublicGoalMap(**goalmap.model_dump(), heatmap=repo_res)
+
+    def get_review(self, review: ReviewRange, uid: int) -> PublicReview:
+        if not review.previous_start < review.start < review.end:
+            raise ValidationException("previous_start, start and end must be in increasing order")
+        rows = repo.get_review_goals(self.conn, uid, review)
+        tasks: dict[int, list[CompletedTask]] = {}
+        for row in repo.get_review_tasks(self.conn, uid, review):
+            tasks.setdefault(row["gid"], []).append(CompletedTask.model_validate(row))
+        goals = [
+            GoalReview(**row, count=len(tasks.get(row["gid"], [])), tasks=tasks.get(row["gid"], []))
+            for row in rows
+        ]
+        return PublicReview(
+            **review.model_dump(),
+            total=sum(g.count for g in goals),
+            previous_total=sum(g.previous_count for g in goals),
+            goals=goals,
+        )
 
     def add_log(self, log: Log) -> None:
         repo.add_log(self.conn, log)
