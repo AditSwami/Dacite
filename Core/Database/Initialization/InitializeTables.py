@@ -152,7 +152,8 @@ class InitializeTables:
                 title TEXT NOT NULL,
                 description TEXT,
                 deadline TIMESTAMPTZ NOT NULL,
-                created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+                created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                read TIMESTAMPTZ
             )
             """
         )
@@ -165,6 +166,8 @@ class InitializeTables:
                 FOREIGN KEY (uid) REFERENCES "users" (id)
             """
         )
+        # Same for read (when the message was read; NULL means unread).
+        self.conn.execute('ALTER TABLE "inbox" ADD COLUMN IF NOT EXISTS read TIMESTAMPTZ')
 
     def use_timestamptz(self):
         # Databases created before TIMESTAMPTZ was used have plain TIMESTAMP columns

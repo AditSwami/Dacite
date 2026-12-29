@@ -17,9 +17,12 @@ class MessagePublic(MessageBase):
     id: int
     gid: int
     created_at: datetime.datetime
+    read: datetime.datetime | None = None  # when it was read; None means unread
     
 class MessageUpdate(BaseModel):
     """Request body for a partial update; None means leave unchanged. id comes from the path."""
+    id: int
     title: str | None = None
     description: str | None = None
     deadline: AwareDatetime | None = None
+    read: AwareDatetime | None = None  # when the message was read

@@ -46,12 +46,13 @@ def get_all_messages(conn: Connection, uid: int) -> list[MessagePublic] | None:
             """
             SELECT * FROM "inbox"
             WHERE uid = %(uid)s
+            ORDER BY created_at DESC
             """,
             {"uid": uid}
         )
         return cursor.fetchall() 
     
-def update_message(conn: Connection, uid: int, message_id: int, message: MessageUpdate) -> MessagePublic | None:
+def update_message(conn: Connection, uid: int, message: MessageUpdate) -> MessagePublic | None:
     """Update a message, only if it belongs to `uid`. None fields are left unchanged."""
     with conn.cursor(row_factory=class_row(MessagePublic)) as cursor:
         cursor.execute(
@@ -59,11 +60,12 @@ def update_message(conn: Connection, uid: int, message_id: int, message: Message
             UPDATE "inbox"
             SET title = COALESCE(%(title)s, title),
                 description = COALESCE(%(description)s, description),
-                deadline = COALESCE(%(deadline)s, deadline)
-            WHERE uid = %(uid)s AND id = %(message_id)s
+                deadline = COALESCE(%(deadline)s, deadline),
+                read = COALESCE(%(read)s, read)
+            WHERE uid = %(uid)s AND id = %(id)s
             RETURNING *
             """,
-            {**message.model_dump(), "uid": uid, "message_id": message_id}
+            {**message.model_dump(), "uid": uid}
         )
         return cursor.fetchone()
     

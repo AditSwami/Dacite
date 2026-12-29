@@ -32,9 +32,9 @@ def get_message(ise: ise, uid: curr_uid, message_id: int):
 def get_all_messages(ise: ise, uid: curr_uid):
     return ise.get_all_messages(uid=uid)
 
-@route.put("/update/{message_id}", response_model=MessagePublic)
-def update_message(ise: ise, uid: curr_uid, message_id: int, message: MessageUpdate):
-    return ise.update_message(uid=uid, message_id=message_id, message=message)
+@route.put("/update", response_model=MessagePublic)
+def update_message(ise: ise, uid: curr_uid, message: MessageUpdate):
+    return ise.update_message(uid=uid, message=message)
 
 @route.delete("/delete/{message_id}")
 def delete_messsage(ise: ise, uid: curr_uid, message_id: int):

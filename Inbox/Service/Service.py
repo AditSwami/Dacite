@@ -34,8 +34,8 @@ class InboxService:
             raise ex.ValueNotFoundException("No tasks were found")
         return res
     
-    def update_message(self, uid: int, message_id: int, message: MessageUpdate) -> MessagePublic:
-        res = repo.update_message(self.conn, uid=uid, message_id=message_id, message=message)
+    def update_message(self, uid: int, message: MessageUpdate) -> MessagePublic:
+        res = repo.update_message(self.conn, uid=uid, message=message)
         if res is None:
             raise ex.ValueNotFoundException("Message does not exist")
         return res
