@@ -1,6 +1,15 @@
-from Core.Service.Exceptions.Exceptions import AppException, ValueNotFoundException
-from Goals.Models import GoalCreate, GoalUpdate, Goal, GoalPublic
+import os
+
+from dotenv import load_dotenv
+
+from Core.Service.Exceptions.Exceptions import AppException, ConflictException, ValueNotFoundException
+from Goals.Models import GoalCreate, GoalStatus, GoalUpdate, Goal, GoalPublic
 from Goals.Repo import Repo
+from Users.Repo import Repo as users_repo
+
+load_dotenv()
+
+ACTIVE_GOAL_LIMIT = int(os.getenv("ACTIVE_GOAL_LIMIT", 3))
 
 
 def to_public(goal: Goal) -> GoalPublic:
@@ -24,7 +33,23 @@ class GoalsService:
             )
         return to_public(res)
     
+    def _check_active_limit(self, uid: int) -> None:
+        """409 if the user can't have another active goal. Call with the user's row locked."""
+        if Repo.count_active_goals(self.db_connection, uid) >= ACTIVE_GOAL_LIMIT:
+            raise ConflictException(
+                message=f"You can have at most {ACTIVE_GOAL_LIMIT} active goals",
+                code="goal_limit_reached",
+            )
+
     def create_goal(self, goal: GoalCreate) -> GoalPublic:
+        if goal.status != GoalStatus.ACTIVE:
+            return self._insert_goal(goal)
+        with self.db_connection.transaction():
+            users_repo.lock_user(self.db_connection, goal.uid)
+            self._check_active_limit(goal.uid)
+            return self._insert_goal(goal)
+
+    def _insert_goal(self, goal: GoalCreate) -> GoalPublic:
         res = Repo.create_goal(self.db_connection, goal)
         if res is None:
             raise AppException(
@@ -35,6 +60,17 @@ class GoalsService:
         return to_public(res)
 
     def update_goal(self, goal: GoalUpdate, uid: int) -> GoalPublic:
+        if goal.status != GoalStatus.ACTIVE:
+            return self._save_goal(goal, uid)
+        with self.db_connection.transaction():
+            users_repo.lock_user(self.db_connection, uid)
+            # An already active goal takes no new slot, so editing it is always allowed.
+            current = Repo.get_goal(self.db_connection, goal.id, uid)
+            if current is not None and current.status != GoalStatus.ACTIVE:
+                self._check_active_limit(uid)
+            return self._save_goal(goal, uid)
+
+    def _save_goal(self, goal: GoalUpdate, uid: int) -> GoalPublic:
         res = Repo.update_goal(self.db_connection, goal, uid)
         if res is None:
             raise ValueNotFoundException(
