@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Query
 
 from Core.Service.Security.Auth.Auth import get_current_user
 import Core.Service.Service as CoreService
-from Logs.Models import HeatMap, PublicHeatMap, PublicGoalMap, GoalMap
+from Logs.Models import HeatMap, PublicHeatMap, PublicGoalMap, GoalMap, PublicReview, ReviewRange
 from Logs.Service.Service import LogService
 
 
@@ -35,3 +35,11 @@ def get_goalmap(
     uid: curr_uid,
 ):
     return lse.get_goal_heatmap(goalmap, uid)
+
+@route.get("/review", response_model=PublicReview)
+def get_review(
+    review: Annotated[ReviewRange, Query()],
+    lse: lse,
+    uid: curr_uid,
+):
+    return lse.get_review(review, uid)

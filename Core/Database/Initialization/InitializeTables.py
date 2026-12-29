@@ -120,6 +120,7 @@ class InitializeTables:
                 uid INTEGER NOT NULL,
                 gid INTEGER NOT NULL,
                 tid INTEGER NOT NULL,
+                title TEXT,
                 creation_time TIMESTAMPTZ NOT NULL,
                 completion_time TIMESTAMPTZ NOT NULL
             )
@@ -150,6 +151,15 @@ class InitializeTables:
             """
         )
         self.conn.execute('ALTER TABLE "task_logs" ALTER COLUMN uid SET NOT NULL')
+        # Same for title, which stays nullable: it is lost for tasks purged before this existed.
+        self.conn.execute('ALTER TABLE "task_logs" ADD COLUMN IF NOT EXISTS title TEXT')
+        self.conn.execute(
+            """
+            UPDATE "task_logs" tl SET title = t.title
+            FROM "tasks" t
+            WHERE t.id = tl.tid AND tl.title IS NULL
+            """
+        )
 
     def inbox(self):
         self.conn.execute(

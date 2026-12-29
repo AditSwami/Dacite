@@ -24,6 +24,7 @@ class TaskService:
                 uid=uid,
                 gid=task.gid,
                 tid=task.id,
+                title=task.title,
                 creation_time=task.created_at,
                 completion_time=task.removed_at,  # the database's clock, like created_at
             )

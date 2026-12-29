@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS "task_logs" (
     uid INTEGER NOT NULL,
     gid INTEGER NOT NULL,
     tid INTEGER NOT NULL,
+    title TEXT,
     creation_time TIMESTAMPTZ NOT NULL,
     completion_time TIMESTAMPTZ NOT NULL
 );
