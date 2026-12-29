@@ -1,8 +1,14 @@
 """All User models. Field names match the "users" table, so no conversion is needed."""
+import base64
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+MAX_PHOTO_BYTES = 1_000_000
+# Base64 turns every 3 bytes into 4 characters; checked first so huge input is never decoded.
+MAX_PHOTO_CHARS = (MAX_PHOTO_BYTES + 2) // 3 * 4
+JPEG_MAGIC = b"\xff\xd8\xff"  # every JPEG starts with these bytes
 
 
 class UserBase(BaseModel):
@@ -45,3 +51,38 @@ class UserAuth(UserPublic):
     access_token: str
     refresh_token: Optional[str]
     token_type: str = "bearer"
+
+class UserStats(BaseModel):
+    """Counts shown on the profile page."""
+    goals_completed: int
+    tasks_completed: int
+    active_goals: int
+    ongoing_tasks: int
+
+
+class PhotoUpload(BaseModel):
+    """Request body for setting the profile photo: sent as base64, held as the decoded JPEG."""
+    photo: bytes
+
+    @field_validator("photo", mode="before")
+    @classmethod
+    def _decode_jpeg(cls, value):
+        if not isinstance(value, str):
+            raise ValueError("photo must be a base64 string")
+        if len(value) > MAX_PHOTO_CHARS:
+            raise ValueError("photo is too large")
+        try:
+            # validate=True: otherwise characters outside the alphabet are silently skipped.
+            data = base64.b64decode(value, validate=True)
+        except ValueError:
+            raise ValueError("photo is not valid base64") from None
+        if len(data) > MAX_PHOTO_BYTES:
+            raise ValueError("photo is too large")
+        if not data.startswith(JPEG_MAGIC):
+            raise ValueError("photo must be a JPEG")
+        return data
+
+
+class UserPhoto(BaseModel):
+    """What the photo routes return; None means no photo."""
+    photo: str | None
