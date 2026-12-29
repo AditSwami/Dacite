@@ -34,7 +34,7 @@ def create_user(body: UserCreate, use: use):
 def login(body: UserLogin, use: use):
     return use.get_user(user=body)
 
-@public.get("/get", response_model=UserAuth)
+@public.post("/get", response_model=UserAuth)
 def get_user_refresh_token(use: use, uid: refresh_uid):
     return use.get_user_refresh_token(uid=uid)
 
