@@ -69,7 +69,7 @@ class InitializeTables:
             """
             CREATE TABLE IF NOT EXISTS  "tasks" (
                 id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-                gid INTEGER NOT NULL REFERENCES "goals" (id),
+                gid INTEGER NOT NULL REFERENCES "goals" (id) ON DELETE CASCADE,
                 title VARCHAR(50) NOT NULL,
                 description TEXT,
                 status BOOLEAN NOT NULL DEFAULT FALSE,
@@ -100,6 +100,15 @@ class InitializeTables:
             ALTER TABLE "tasks" 
             ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
             ADD COLUMN IF NOT EXISTS removed_at TIMESTAMPTZ
+            """
+        )
+        # CREATE TABLE IF NOT EXISTS skips existing tables, so replace the foreign key on
+        # databases created before it cascaded. Safe to run every start.
+        self.conn.execute('ALTER TABLE "tasks" DROP CONSTRAINT IF EXISTS tasks_gid_fkey')
+        self.conn.execute(
+            """
+            ALTER TABLE "tasks" ADD CONSTRAINT tasks_gid_fkey
+                FOREIGN KEY (gid) REFERENCES "goals" (id) ON DELETE CASCADE
             """
         )
 
