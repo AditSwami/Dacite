@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 
 from Core.Service.Security.Auth.Auth import get_current_user, get_refresh_user
-from Users.Models import PhotoUpload, UserAuth, UserCreate, UserLogin, UserPhoto, UserPublic, UserStats, UserUpdate
+from Users.Models import PhotoUpload, UserAuth, UserCreate, UserLogin, UserPhoto, UserPublic, UserUpdate
 from Users.Service.Service import UserService
 import Core.Service.Service as CoreService
 from Core.Database.Connections.GetConn import dbCon
@@ -41,10 +41,6 @@ def get_user_refresh_token(use: use, uid: refresh_uid):
 @private.put("/update", response_model=UserPublic)
 def update_user(body: UserUpdate, use: use, uid: curr_uid):
     return use.update_user(uid, body)
-
-@private.get("/stats", response_model=UserStats)
-def get_stats(use: use, uid: curr_uid):
-    return use.get_stats(uid)
 
 @private.get("/photo", response_model=UserPhoto)
 def get_photo(use: use, uid: curr_uid):

@@ -64,9 +64,6 @@ class UserService:
             )
         return user_mdls.UserPublic.model_validate(u, from_attributes=True)
 
-    def get_stats(self, uid: int) -> user_mdls.UserStats:
-        return Repo.get_stats(self.conn, uid)
-
     def get_photo(self, uid: int) -> user_mdls.UserPhoto:
         photo = Repo.get_photo(self.conn, uid)
         if photo is None:

@@ -52,14 +52,6 @@ class UserAuth(UserPublic):
     refresh_token: Optional[str]
     token_type: str = "bearer"
 
-class UserStats(BaseModel):
-    """Counts shown on the profile page."""
-    goals_completed: int
-    tasks_completed: int
-    active_goals: int
-    ongoing_tasks: int
-
-
 class PhotoUpload(BaseModel):
     """Request body for setting the profile photo: sent as base64, held as the decoded JPEG."""
     photo: bytes

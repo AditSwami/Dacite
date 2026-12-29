@@ -2,7 +2,7 @@ from psycopg import Connection, sql
 from psycopg.rows import class_row
 from psycopg.errors import ForeignKeyViolation, UniqueViolation as uv
 from Core.Service.Exceptions import Exceptions as ex
-from Users.Models import User, UserCreate, UserStats, UserUpdate
+from Users.Models import User, UserCreate, UserUpdate
 
 
 def create_user(conn: Connection, user: UserCreate) -> User | None:
@@ -45,25 +45,6 @@ def update_user(conn: Connection, uid: int, user_update: UserUpdate) -> User | N
             code="username_taken",
             status_code=409,
         ) from e
-
-def get_stats(conn: Connection, uid: int) -> UserStats:
-    # One query, so all four counts come from the same moment.
-    with conn.cursor(row_factory=class_row(UserStats)) as cursor:
-        cursor.execute(
-            """
-            SELECT
-                (SELECT COUNT(*) FROM goals WHERE uid = %(uid)s AND status = 'closed') AS goals_completed,
-                -- counted from the logs: completed tasks are purged from "tasks"
-                (SELECT COUNT(*) FROM task_logs WHERE uid = %(uid)s) AS tasks_completed,
-                (SELECT COUNT(*) FROM goals WHERE uid = %(uid)s AND status = 'active') AS active_goals,
-                (SELECT COUNT(*) FROM tasks t
-                    JOIN goals g ON g.id = t.gid
-                    WHERE g.uid = %(uid)s AND g.status = 'active'
-                      AND t.status = FALSE AND t.removed_at IS NULL) AS ongoing_tasks
-            """,
-            {"uid": uid},
-        )
-        return cursor.fetchone()
 
 def get_photo(conn: Connection, uid: int) -> bytes | None:
     with conn.cursor() as cursor:
