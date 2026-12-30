@@ -63,3 +63,4 @@ CREATE INDEX IF NOT EXISTS tasks_removed_at_idx ON "tasks" (removed_at) WHERE re
 CREATE INDEX IF NOT EXISTS inbox_uid_idx ON "inbox" (uid);
 CREATE INDEX IF NOT EXISTS task_logs_uid_completion_time_idx ON "task_logs" (uid, completion_time);
 CREATE INDEX IF NOT EXISTS task_logs_tid_idx ON "task_logs" (tid);
+CREATE INDEX IF NOT EXISTS task_logs_gid_idx ON "task_logs" (gid);

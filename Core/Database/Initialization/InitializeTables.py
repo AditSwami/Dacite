@@ -242,10 +242,12 @@ class InitializeTables:
 
     def indexes(self):
         # Postgres only indexes primary keys and unique columns by itself. These cover
-        # the lookups by owner, the purge of removed tasks and the date ranges of logs.
+        # the lookups by owner, the purge of removed tasks, the date ranges of logs
+        # and the count of each goal's logs.
         self.conn.execute('CREATE INDEX IF NOT EXISTS goals_uid_idx ON "goals" (uid)')
         self.conn.execute('CREATE INDEX IF NOT EXISTS tasks_gid_idx ON "tasks" (gid)')
         self.conn.execute('CREATE INDEX IF NOT EXISTS tasks_removed_at_idx ON "tasks" (removed_at) WHERE removed_at IS NOT NULL')
         self.conn.execute('CREATE INDEX IF NOT EXISTS inbox_uid_idx ON "inbox" (uid)')
         self.conn.execute('CREATE INDEX IF NOT EXISTS task_logs_uid_completion_time_idx ON "task_logs" (uid, completion_time)')
         self.conn.execute('CREATE INDEX IF NOT EXISTS task_logs_tid_idx ON "task_logs" (tid)')
+        self.conn.execute('CREATE INDEX IF NOT EXISTS task_logs_gid_idx ON "task_logs" (gid)')

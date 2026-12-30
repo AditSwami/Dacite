@@ -4,12 +4,16 @@ from psycopg.rows import class_row
 from Core.Service.Exceptions.Exceptions import ValueNotFoundException
 from Goals.Models import Goal, GoalCreate, GoalUpdate
 
+# A full Goal row. Every reply carries the count of the goal's logged completions, which outlive their tasks.
+# A constant with no user input, so it's safe to build into the SQL.
+GOAL_COLUMNS = "goals.*, (SELECT COUNT(*) FROM task_logs tl WHERE tl.gid = goals.id) AS completed_tasks"
+
 
 def create_goal(conn, goal: GoalCreate) -> Goal:
     try:
         with conn.cursor(row_factory=class_row(Goal)) as cursor:
             cursor.execute(
-                "INSERT INTO goals (title, description, deadline, status, uid) VALUES (%s, %s, %s, %s, %s) RETURNING *",
+                f"INSERT INTO goals (title, description, deadline, status, uid) VALUES (%s, %s, %s, %s, %s) RETURNING {GOAL_COLUMNS}",
                 (goal.title, goal.description, goal.deadline, goal.status, goal.uid),
             )
             return cursor.fetchone()
@@ -19,12 +23,12 @@ def create_goal(conn, goal: GoalCreate) -> Goal:
     
 def get_goals(conn, uid: int) -> list[Goal]:
     with conn.cursor(row_factory=class_row(Goal)) as cursor:
-        cursor.execute("SELECT * FROM goals WHERE uid = %s ORDER BY created_at, id", (uid,))
+        cursor.execute(f"SELECT {GOAL_COLUMNS} FROM goals WHERE uid = %s ORDER BY created_at, id", (uid,))
         return cursor.fetchall()
 
 def get_goal(conn, goal_id: int, uid: int) -> Goal | None:
     with conn.cursor(row_factory=class_row(Goal)) as cursor:
-        cursor.execute("SELECT * FROM goals WHERE id = %s AND uid = %s", (goal_id, uid))
+        cursor.execute(f"SELECT {GOAL_COLUMNS} FROM goals WHERE id = %s AND uid = %s", (goal_id, uid))
         return cursor.fetchone()
     
 def count_active_goals(conn, uid: int) -> int:
@@ -35,7 +39,7 @@ def count_active_goals(conn, uid: int) -> int:
 def update_goal(conn, goal_data: GoalUpdate, uid: int) -> Goal | None:
     with conn.cursor(row_factory=class_row(Goal)) as cursor:
         cursor.execute(
-            "UPDATE goals SET title = COALESCE(%s, title), description = COALESCE(%s, description), deadline = COALESCE(%s, deadline), status = COALESCE(%s, status), updated_at = CURRENT_TIMESTAMP WHERE id = %s AND uid = %s RETURNING *",
+            f"UPDATE goals SET title = COALESCE(%s, title), description = COALESCE(%s, description), deadline = COALESCE(%s, deadline), status = COALESCE(%s, status), updated_at = CURRENT_TIMESTAMP WHERE id = %s AND uid = %s RETURNING {GOAL_COLUMNS}",
             (goal_data.title, goal_data.description, goal_data.deadline, goal_data.status, goal_data.id, uid),
         )
         return cursor.fetchone()
