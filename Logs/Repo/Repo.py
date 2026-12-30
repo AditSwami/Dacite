@@ -73,6 +73,12 @@ def get_heat_map(conn: Connection, uid: int, days: list[date], bounds: list[date
         cursor.execute(HEATMAP, params)
         return cursor.fetchall()
     
+def count_logs(conn: Connection, uid: int) -> int:
+    """Every task the user has ever completed: completed tasks are purged from "tasks", their logs stay."""
+    with conn.cursor() as cursor:
+        cursor.execute("SELECT COUNT(*) AS count FROM task_logs WHERE uid = %s", (uid,))
+        return cursor.fetchone()["count"]
+
 def add_log(conn: Connection, log: Log) -> None:
     with conn.cursor() as cursor:
         cursor.execute(

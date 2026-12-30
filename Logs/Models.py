@@ -12,15 +12,19 @@ class HeatMap(BaseModel):
     end_date: datetime.datetime
     timezone: UserTimeZone = "UTC"  # the zone whose days are counted
     
-class PublicHeatMap(BaseModel):
+class PublicMap(BaseModel):
+    """Fields shared by both map replies."""
     start_date: datetime.datetime
     end_date: datetime.datetime
     heatmap: list[DateMap]
 
+class PublicHeatMap(PublicMap):
+    total: int  # every task ever completed, not only in this range
+
 class GoalMap(HeatMap):
     gid: int
 
-class PublicGoalMap(PublicHeatMap):
+class PublicGoalMap(PublicMap):
     gid: int
     
 class Log(BaseModel):

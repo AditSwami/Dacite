@@ -5,6 +5,7 @@ class InitializeTables:
     def __init__(self, conn: psycopg.Connection) -> None:
         self.conn = conn
         self.users()
+        self.user_photos()
         self.goals()
         self.tasks()
         self.task_logs()
@@ -29,6 +30,18 @@ class InitializeTables:
         # the column to databases created before updated_at was introduced.
         self.conn.execute(
             'ALTER TABLE "users" ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP'
+        )
+
+    def user_photos(self):
+        # Its own table, so reading a "users" row never loads the image.
+        self.conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS  "user_photos" (
+                uid INTEGER PRIMARY KEY REFERENCES "users" (id) ON DELETE CASCADE,
+                photo BYTEA NOT NULL,
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+            """
         )
 
     def goals(self):

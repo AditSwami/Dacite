@@ -1,3 +1,5 @@
+import base64
+
 import argon2
 
 from Core.Service.Exceptions.Exceptions import AppException, UnauthorizedException, ValueNotFoundException
@@ -61,3 +63,22 @@ class UserService:
                 status_code=404,
             )
         return user_mdls.UserPublic.model_validate(u, from_attributes=True)
+
+    def get_photo(self, uid: int) -> user_mdls.UserPhoto:
+        photo = Repo.get_photo(self.conn, uid)
+        if photo is None:
+            return user_mdls.UserPhoto(photo=None)
+        return self._encode_photo(photo)
+
+    def set_photo(self, uid: int, upload: user_mdls.PhotoUpload) -> user_mdls.UserPhoto:
+        Repo.set_photo(self.conn, uid, upload.photo)
+        return self._encode_photo(upload.photo)
+
+    def delete_photo(self, uid: int) -> bool:
+        # True even when there was none: either way the user now has no photo.
+        Repo.delete_photo(self.conn, uid)
+        return True
+
+    def _encode_photo(self, photo: bytes) -> user_mdls.UserPhoto:
+        # b64encode gives the standard alphabet without newlines, which the app expects.
+        return user_mdls.UserPhoto(photo=base64.b64encode(photo).decode("ascii"))

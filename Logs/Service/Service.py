@@ -47,7 +47,7 @@ class LogService:
     def get_month_heatmap(self, heat_map: HeatMap, uid: int) -> PublicHeatMap:
         check_range(heat_map)
         repo_res = repo.get_heat_map(self.conn, uid, *local_days(heat_map))
-        return PublicHeatMap(**heat_map.model_dump(), heatmap=repo_res)
+        return PublicHeatMap(**heat_map.model_dump(), heatmap=repo_res, total=repo.count_logs(self.conn, uid))
 
     def get_goal_heatmap(self, goalmap: GoalMap, uid: int) -> PublicGoalMap:
         check_range(goalmap)
