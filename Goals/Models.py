@@ -40,9 +40,11 @@ class Goal(GoalBase):
     uid: int
     created_at: datetime
     updated_at: datetime
+    completed_tasks: int  # counted from task_logs, since finished tasks are purged from "tasks"
     
 class GoalPublic(GoalBase):
     """Goal information that can be sent to client"""
     id: int
     created_at: datetime
     updated_at: datetime
+    completed_tasks: int  # counted from task_logs, since finished tasks are purged from "tasks"
