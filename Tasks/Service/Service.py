@@ -47,10 +47,8 @@ class TaskService:
             raise ValueNotFoundException("Goal not found")
         return res
         
-    def get_todays_tasks(self, uid: int, start: datetime, end: datetime) -> list[Task]:
-        if end < start:
-            raise ValidationException("end must not be before start")
-        return repo.get_todays_task(self.conn, uid, start, end)
+    def get_todays_tasks(self, uid: int, end: datetime) -> list[Task]:
+        return repo.get_todays_task(self.conn, uid, end)
     
     def get_goal_tasks(self, uid: int, goal_id: int) -> list[Task]:
         # 404 if the goal doesn't exist or belongs to another user; a goal without tasks gives []

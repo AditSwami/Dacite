@@ -19,7 +19,7 @@ def get_task(conn: Connection, task_id: int, uid: int) -> Task | None:
         )
         return cursor.fetchone()
     
-def get_todays_task(conn: Connection, uid: int, start: datetime, end: datetime) -> list[Task]:
+def get_todays_task(conn: Connection, uid: int, end: datetime) -> list[Task]:
     """The user's tasks due from `start` up to, but not including, `end`: their day in their own time zone."""
     with conn.cursor(row_factory=class_row(Task)) as cursor:
         cursor.execute(
@@ -27,10 +27,10 @@ def get_todays_task(conn: Connection, uid: int, start: datetime, end: datetime) 
             SELECT t.* FROM tasks t
             JOIN goals g ON g.id = t.gid
             WHERE g.uid = %s
-              AND t.deadline >= %s AND t.deadline < %s
+              AND t.deadline < %s
             ORDER BY t.deadline, t.id
             """,
-            (uid, start, end),
+            (uid, end),
         )
         return cursor.fetchall()
     

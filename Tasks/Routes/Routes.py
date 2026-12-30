@@ -33,9 +33,9 @@ def create_task(tse: tse, uid: curr_uid, task: models.TaskCreate):
     return tse.create_task(task=task, uid=uid)
 
 @route.get("/get/todays", response_model=list[models.Task])
-def get_todays_tasks(tse: tse, uid: curr_uid, start: AwareDatetime, end: AwareDatetime):
+def get_todays_tasks(tse: tse, uid: curr_uid, end: AwareDatetime):
     """`start` and `end` are the user's day, which only the app knows. Both must include a timezone."""
-    return tse.get_todays_tasks(uid, start, end)
+    return tse.get_todays_tasks(uid, end)
 
 @route.get("/get/forGoal/{gid}")
 def get_goals_tasks(tse: tse, uid: curr_uid, gid: int):
