@@ -20,6 +20,7 @@ from Goals.Routes.Routes import route as goals_router
 from Logs.Routes.Routes import route as logs_router
 from Tasks.Routes.Routes import route as tasks_router
 from Inbox.Routes.Routes import route as inbox_router
+from OAuth.Routes.Routes import route as oauth_router
 
 load_dotenv()
 
@@ -146,3 +147,4 @@ app.include_router(goals_router)
 app.include_router(logs_router)
 app.include_router(tasks_router)
 app.include_router(inbox_router)
+app.include_router(oauth_router)
