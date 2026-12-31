@@ -1,5 +1,6 @@
 .env.development
 .venv/
+*.pem
 
 # Python bytecode cache
 __pycache__/

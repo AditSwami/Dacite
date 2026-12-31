@@ -2,6 +2,6 @@ fastapi[standard]
 pydantic
 psycopg[binary, pool]
 argon2-cffi
-PyJWT
+PyJWT[crypto]
 python-dotenv
 typing_extensions

@@ -41,6 +41,21 @@ class UserService:
                 message="Invalid credentials",
             )
         return user_mdls.UserAuth(**u.model_dump(), access_token=create_access_token(str(u.id)), refresh_token=create_refresh_token(str(u.id)))
+    
+    def get_user_mcp(self, user: user_mdls.UserLogin) -> user_mdls.User:
+        u = Repo.get_user(self.conn, user.username)
+        try:
+            ph.verify(u.password if u is not None else DUMMY_HASH, user.password)
+        except (argon2.exceptions.VerificationError, argon2.exceptions.InvalidHashError) as e:
+            raise UnauthorizedException(
+                message="Invalid credentials",
+            ) from e
+        if u is None:
+            # Same answer as a wrong password, so logins can't reveal which usernames exist.
+            raise UnauthorizedException(
+                message="Invalid credentials",
+            )
+        return u
 
     def get_user_refresh_token(self, uid: int) -> user_mdls.UserAuth:
         u = Repo.get_user_refresh_token(self.conn, uid)

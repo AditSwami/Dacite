@@ -1,3 +1,5 @@
+name: dacite
+
 services:
   db:
     container_name: dacite-postgres
@@ -5,5 +7,50 @@ services:
     restart: unless-stopped
     environment:
       - POSTGRES_PASSWORD=daciteDB
+    volumes:
+      - pgdata:/var/lib/postgresql # the data outlives the container
+    networks: [private]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 3s
+      retries: 10
+
+  backend:
+    container_name: dacite-backend
+    build: .
+    image: dacite-backend
+    restart: unless-stopped
+    env_file: .env.development
+    environment:
+      - DB_URL=postgresql://postgres:daciteDB@db:5432/postgres
     ports:
-      - "5431:5432"
+      - "127.0.0.1:8000:8000"
+    networks: [public, private]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  mcp:
+    container_name: dacite-mcp
+    build: ../Dacite-MCP
+    image: dacite-mcp
+    restart: unless-stopped
+    env_file: ../Dacite-MCP/.env.development
+    environment:
+      - BASE_URL=http://backend:8000
+      - MCP_HOST=0.0.0.0
+    volumes:
+      - ../Dacite-MCP/mcp_private.pem:/Dacite-MCP/mcp_private.pem:ro
+    ports:
+      - "127.0.0.1:8001:8001"
+    networks: [public]
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
+
+networks:
+  public:
+  private:
+    internal: true # no route in or out
