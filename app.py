@@ -31,7 +31,6 @@ def purge_removed_tasks() -> None:
 
 
 async def purge_loop() -> None:
-    """Every minute, delete tasks whose undo window has passed. One loop per server process."""
     while True:
         try:
             # The query blocks, so run it on a worker thread, not the event loop.

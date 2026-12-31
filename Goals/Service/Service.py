@@ -1,8 +1,9 @@
+from datetime import datetime, timezone
 import os
 
 from dotenv import load_dotenv
 
-from Core.Service.Exceptions.Exceptions import AppException, ConflictException, ValueNotFoundException
+from Core.Service.Exceptions.Exceptions import AppException, ConflictException, ValueNotFoundException, ValidationException
 from Goals.Models import GoalCreate, GoalStatus, GoalUpdate, Goal, GoalPublic
 from Goals.Repo import Repo
 from Users.Repo import Repo as users_repo
@@ -42,6 +43,10 @@ class GoalsService:
             )
 
     def create_goal(self, goal: GoalCreate) -> GoalPublic:
+        if goal.title.isspace:
+            raise ValidationException("Title cannot be empty String")
+        if goal.deadline < datetime.now(timezone.utc):
+            raise ValidationException("Deadline cannot be in the past")
         if goal.status != GoalStatus.ACTIVE:
             return self._insert_goal(goal)
         with self.db_connection.transaction():

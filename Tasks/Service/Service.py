@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
 from psycopg import Connection
@@ -42,6 +42,11 @@ class TaskService:
         return res
 
     def create_task(self, task: TaskCreate, uid: int) -> Task:
+        if task.title.isspace:
+            raise ValidationException("Title cannot be empty String")
+        if task.deadline < datetime.now(timezone.utc):
+            raise ValidationException("Deadline cannot be in the past")
+            
         res = repo.create_task(self.conn, task, uid)
         if res is None:
             raise ValueNotFoundException("Goal not found")
