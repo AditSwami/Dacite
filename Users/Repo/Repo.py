@@ -50,7 +50,7 @@ def get_photo(conn: Connection, uid: int) -> bytes | None:
     with conn.cursor() as cursor:
         cursor.execute("SELECT photo FROM user_photos WHERE uid = %s", (uid,))
         row = cursor.fetchone()
-        return row["photo"] if row else None
+        return row["photo"] if row else None # type: ignore
 
 def set_photo(conn: Connection, uid: int, photo: bytes) -> None:
     try:
