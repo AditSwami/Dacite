@@ -83,6 +83,12 @@ class TaskLimitExceededException(AppException):
     status_code = 429
     default_message = "Exceeded allowed task limit error"
 
+class RestrictedActionException(AppException):
+    """Raised operation isn't allowed for role."""
+    code = "action_restricted"
+    status_code = 403
+    default_message = "Not allowed to execute action"
+
 
 def format_errors(errors) -> list[dict]:
     """Turn pydantic's error list into [{"field", "message"}] for API responses."""
