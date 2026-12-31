@@ -24,7 +24,7 @@ services:
     environment:
       - DB_URL=postgresql://postgres:daciteDB@db:5432/postgres
     ports:
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:8080:8000"
     networks: [public, private]
     depends_on:
       db:
