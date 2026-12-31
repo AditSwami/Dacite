@@ -1,0 +1,97 @@
+<!doctype html>
+<!-- Sign-in page for connecting Claude. Looks like the app's AuthView; colors come from Theme.swift.
+     Jinja2 template: external_auth_id (required), username and error (optional). -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Log in · Dacite</title>
+  <style>
+    :root {
+      --background: #0E0B09;
+      --surface: #1A1411;
+      --line: #28201D;
+      --text-primary: #E8E8E8;
+      --text-secondary: #B5A9A2;
+      --text-tertiary: #7D6C62;
+      --accent: #9AD0DE;
+      --on-accent: #0E0B09;
+      --bad-text: #EE6C75;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--background);
+      color: var(--text-primary);
+      font: 17px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+    }
+    main { max-width: 440px; margin: 0 auto; padding: 48px 20px; }
+    header { padding: 0 4px; margin-bottom: 32px; }
+    .brand {
+      color: var(--accent);
+      font-size: 15px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    h1 { font-size: 34px; margin: 6px 0; }
+    .subtitle { color: var(--text-secondary); }
+    .card { background: var(--surface); border-radius: 26px; padding: 4px 16px; }
+    input {
+      display: block;
+      width: 100%;
+      height: 52px;
+      background: none;
+      border: 0;
+      color: inherit;
+      font: inherit;
+      outline: none;
+      caret-color: var(--accent);
+    }
+    input + input { border-top: 1px solid var(--line); }
+    input::placeholder { color: var(--text-tertiary); }
+    input:-webkit-autofill {
+      -webkit-text-fill-color: var(--text-primary);
+      -webkit-box-shadow: 0 0 0 40px var(--surface) inset;
+    }
+    .card:focus-within { box-shadow: 0 0 0 1px var(--accent); }
+    .error { color: var(--bad-text); font-size: 13px; padding: 8px 16px 0; }
+    button {
+      width: 100%;
+      min-height: 44px;
+      margin-top: 30px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--accent);
+      color: var(--on-accent);
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:active { opacity: 0.8; }
+    button:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; }
+    form:invalid button { opacity: 0.4; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="brand">Dacite</p>
+      <h1>Log in</h1>
+      <p class="subtitle">Sign in to pick up today’s focus.</p>
+    </header>
+
+    <form method="post">
+      <input type="hidden" name="external_auth_id" value="{{ external_auth_id }}">
+      <div class="card">
+        <input name="username" value="{{ username or '' }}" placeholder="Username" aria-label="Username"
+               autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"
+               maxlength="50" required>
+        <input name="password" type="password" placeholder="Password" aria-label="Password"
+               autocomplete="current-password" maxlength="128" required>
+      </div>
+      {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+      <button type="submit">Sign In</button>
+    </form>
+  </main>
+</body>
+</html>
