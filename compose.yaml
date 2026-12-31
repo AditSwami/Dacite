@@ -24,7 +24,7 @@ services:
     environment:
       - DB_URL=postgresql://postgres:daciteDB@db:5432/postgres
     ports:
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:8080:8080"
     networks: [public, private]
     depends_on:
       db:
@@ -37,7 +37,7 @@ services:
     restart: unless-stopped
     env_file: ../Dacite-MCP/.env.development
     environment:
-      - BASE_URL=http://backend:8000
+      - BASE_URL=http://backend:8080
       - MCP_HOST=0.0.0.0
     volumes:
       - ../Dacite-MCP/mcp_private.pem:/Dacite-MCP/mcp_private.pem:ro

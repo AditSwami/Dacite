@@ -42,7 +42,7 @@ class TaskService:
         return res
 
     def create_task(self, task: TaskCreate, uid: int) -> Task:
-        if task.title.isspace:
+        if task.title.isspace():
             raise ValidationException("Title cannot be empty String")
         if task.deadline < datetime.now(timezone.utc):
             raise ValidationException("Deadline cannot be in the past")
