@@ -2,6 +2,7 @@ import os
 from fastapi.responses import RedirectResponse
 import httpx
 from dotenv import load_dotenv
+from Core.Service.Exceptions.Exceptions import ValidationException
 from Users.Models import UserLogin
 from Users.Service.Service import UserService
 
@@ -26,6 +27,14 @@ def check_user(external_auth_id: str, username: str, password: str, use: UserSer
             "user": {"id": str(user.id), "email": f"user-{user.id}@example.com"}
         },
         timeout=10
+        )
+    # WorkOS does not document the status for an invalid external_auth_id.
+    # Only treat a missing authorization request as an unusable link.
+    if res.status_code == httpx.codes.NOT_FOUND:
+        raise ValidationException(
+            "This sign-in link has expired or was already used. Go back to your app and connect again.",
+            code="login_link_expired",
+            status_code=400,
         )
     res.raise_for_status()
     return RedirectResponse(res.json()["redirect_uri"], status_code=303)
