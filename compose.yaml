@@ -37,7 +37,7 @@ services:
     restart: unless-stopped
     env_file: ../Dacite-MCP/.env.development
     environment:
-      - BASE_URL=http://backend:8080
+      - BASE_URL=http://backend:8000
       - MCP_HOST=0.0.0.0
     volumes:
       - ../Dacite-MCP/mcp_private.pem:/Dacite-MCP/mcp_private.pem:ro
