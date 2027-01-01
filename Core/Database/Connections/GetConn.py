@@ -8,4 +8,4 @@ def get_db_conn():
     with pool.connection() as conn:
         yield conn
         
-dbCon = Annotated[Connection, Depends(get_db_conn)]
+dbCon = Annotated[Connection, Depends(get_db_conn, scope="function")]
