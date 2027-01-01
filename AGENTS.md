@@ -113,8 +113,8 @@ Match the file you're in. Don't rename or "clean up" these; ask.
 - `conn` vs `db_connection`; upper vs lower case SQL keywords (Logs uses lower).
 
 ## How agents work here
-- Opus 5.6 plans, orchestrates and reviews, and never writes code. Only Sonnet 5.6 writes code.
-  Haiku does whatever it can (searching, running tests and builds, filing issues). Keep token use low.
+- Opus plans, orchestrates and reviews, and never writes code. Codex agents do all subagent work: writing code,
+  searching, running tests and builds, filing issues. Keep Claude token use low.
 - Agents write the service logic themselves (no `TODO(Adit)` stubs), keep edits as small as possible, and tell Adit
   what they did and how.
 - One thread works on one of: backend, UI (`Dacite-UI`), MCP (`Dacite-MCP`). Never mix; report what the others need.
