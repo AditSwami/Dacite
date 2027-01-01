@@ -3,7 +3,7 @@ import os
 
 from dotenv import load_dotenv
 
-from Core.Service.Exceptions.Exceptions import AppException, ConflictException, ValueNotFoundException, ValidationException
+from Core.Service.Exceptions.Exceptions import AppException, TaskLimitExceededException, ValueNotFoundException, ValidationException
 from Goals.Models import GoalCreate, GoalStatus, GoalUpdate, Goal, GoalPublic
 from Goals.Repo import Repo
 from Users.Repo import Repo as users_repo
@@ -35,9 +35,9 @@ class GoalsService:
         return to_public(res)
     
     def _check_active_limit(self, uid: int) -> None:
-        """409 if the user can't have another active goal. Call with the user's row locked."""
+        """429 if the user can't have another active goal. Call with the user's row locked."""
         if Repo.count_active_goals(self.db_connection, uid) >= ACTIVE_GOAL_LIMIT:
-            raise ConflictException(
+            raise TaskLimitExceededException(
                 message=f"You can have at most {ACTIVE_GOAL_LIMIT} active goals",
                 code="goal_limit_reached",
             )
@@ -65,6 +65,8 @@ class GoalsService:
         return to_public(res)
 
     def update_goal(self, goal: GoalUpdate, uid: int) -> GoalPublic:
+        if goal.title is not None and goal.title.isspace():
+            raise ValidationException("Title cannot be empty String")
         if goal.status != GoalStatus.ACTIVE:
             return self._save_goal(goal, uid)
         with self.db_connection.transaction():

@@ -62,6 +62,8 @@ class TaskService:
         return repo.get_goals_tasks(self.conn, uid, goal_id)
     
     def update_task(self, uid: int, task: TaskUpdate) -> Task:
+        if task.title is not None and task.title.isspace():
+            raise ValidationException("Title cannot be empty String")
         res = repo.update_task(self.conn, task, uid)
         if res is None:
             raise ValueNotFoundException("Task not found")
