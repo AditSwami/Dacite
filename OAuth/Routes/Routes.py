@@ -32,6 +32,8 @@ def check_user(request: Request, external_auth_id: Annotated[str, Form()], usern
             status_code=401,
         )
     except ValidationException as exc:
+        if exc.code != "login_link_expired":
+            raise
         return templates.TemplateResponse(
             request,
             "Auth_Screen.html",

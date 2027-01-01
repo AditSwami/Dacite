@@ -28,10 +28,11 @@ def check_user(external_auth_id: str, username: str, password: str, use: UserSer
         },
         timeout=10
         )
-    # WorkOS returns 404 when the sign-in link is no longer usable.
+    # WorkOS does not document the status for an invalid external_auth_id.
+    # Only treat a missing authorization request as an unusable link.
     if res.status_code == httpx.codes.NOT_FOUND:
         raise ValidationException(
-            "This sign-in link has expired. Start again from the app you were connecting.",
+            "This sign-in link has expired or was already used. Go back to your app and connect again.",
             code="login_link_expired",
             status_code=400,
         )
