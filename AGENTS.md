@@ -58,7 +58,8 @@ Goals/ Tasks/ Logs/ Inbox/ Users/    each has Models.py (Inbox's is Model.py), R
 
 ## SQL and connections
 - One pooled connection per request, through `dbCon`. `pool.connection()` commits after the request and rolls back if an
-  exception escapes. That commit runs after the response is sent. Never call `commit` in a feature.
+  exception escapes. That commit runs when the route function returns, before the response is sent.
+  This is why `dbCon` uses `scope="function"`: a failed commit becomes an error response. Never call `commit` in a feature.
 - Steps that must succeed together go in `with self.conn.transaction():`.
 - Counting toward a per-user limit: call `users_repo.lock_user` first, inside that transaction.
 - Values are always parameters (`%s` or `%(name)s`), never formatted into SQL. Only constants like `GOAL_COLUMNS` may be.
