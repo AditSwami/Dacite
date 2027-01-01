@@ -43,7 +43,7 @@ class GoalsService:
             )
 
     def create_goal(self, goal: GoalCreate) -> GoalPublic:
-        if goal.title.isspace:
+        if goal.title.isspace():
             raise ValidationException("Title cannot be empty String")
         if goal.deadline < datetime.now(timezone.utc):
             raise ValidationException("Deadline cannot be in the past")
