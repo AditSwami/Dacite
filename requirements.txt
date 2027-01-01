@@ -1,4 +1,4 @@
-fastapi[standard]
+fastapi[standard]>=0.121.0
 pydantic
 psycopg[binary, pool]
 argon2-cffi
