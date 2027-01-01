@@ -48,6 +48,8 @@ Goals/ Tasks/ Logs/ Inbox/ Users/    each has Models.py (Inbox's is Model.py), R
 - Model fields match column names. Type hints on signatures.
 - Shape and length limits go in the model with `Field`. Rules that need the clock, the database or meaning (blank title,
   deadline in the past, limits) go in the service and raise `ValidationException` or the fitting `AppException`.
+- The blank-title check runs on create and update; the past-deadline check runs on create only, so overdue goals and
+  tasks stay editable.
 - Pass a request model through as one object, not loose fields (`get_user(user: UserLogin)`).
 - `<X>Update`: `None` means leave unchanged, and the SQL uses `COALESCE`.
 - `response_model` must not expose passwords or `uid`: use a Public model.
@@ -74,6 +76,7 @@ Goals/ Tasks/ Logs/ Inbox/ Users/    each has Models.py (Inbox's is Model.py), R
 - Every error body is `{"error": {"code", "message", "details"}}`.
 - Use the `AppException` subclasses in `Core/Service/Exceptions/Exceptions.py`. Reuse one and pass `code=` when the app
   must tell the case apart. Codes are a contract with Dacite-UI: list new or changed ones in the PR.
+- A reached limit returns 429 (`TaskLimitExceededException`).
 - Never raise `HTTPException`. Never catch broad exceptions to hide them.
 - Expected client errors are listed in `HANDLED_EXCEPTIONS` and not logged. Add a new such class there.
 - `app.py`'s handlers log everything else as JSON lines to `logs/errors.log` through `get_logger()`.
@@ -107,12 +110,13 @@ Adding to an existing feature uses only the steps it needs. A new column still n
 ## Not settled
 Match the file you're in. Don't rename or "clean up" these; ask.
 - `getall` vs `getAll` in URLs; `Model.py` vs `Models.py`.
-- The error for a reached limit: goals give 409 `goal_limit_reached`, the inbox gives 429 `too_many_requests`.
 - `conn` vs `db_connection`; upper vs lower case SQL keywords (Logs uses lower).
 
 ## How agents work here
-- Opus 5.6 plans, orchestrates and reviews, and never writes code. Only Sonnet 5.6 writes code.
-  Haiku does whatever it can (searching, running tests and builds, filing issues). Keep token use low.
+- Opus plans, orchestrates and reviews, and never writes code. Codex agents do all subagent work: writing code,
+  searching, running tests and builds, filing issues. Keep Claude token use low.
+- Agents write the service logic themselves (no `TODO(Adit)` stubs), keep edits as small as possible, and tell Adit
+  what they did and how.
 - One thread works on one of: backend, UI (`Dacite-UI`), MCP (`Dacite-MCP`). Never mix; report what the others need.
 - Each feature or bug gets its own branch (`feat/`, `fix/`, `perf/`, `docs/`). Test it end to end, then open a PR
   against `main` for Adit to review. Agents don't merge.
