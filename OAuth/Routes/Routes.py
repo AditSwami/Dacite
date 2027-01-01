@@ -7,7 +7,7 @@ from Core.Service.Security.Auth.Auth import Role, allow
 import OAuth.Service.Service as service
 from Core.Service.Service import get_service
 from Users.Service.Service import UserService
-from Core.Service.Exceptions.Exceptions import UnauthorizedException
+from Core.Service.Exceptions.Exceptions import UnauthorizedException, ValidationException
 
 route = APIRouter(prefix="/oauth", tags=["OAuth"])
 
@@ -30,4 +30,12 @@ def check_user(request: Request, external_auth_id: Annotated[str, Form()], usern
             {"external_auth_id": external_auth_id, "username": username,
             "error": "Wrong username or password."},
             status_code=401,
+        )
+    except ValidationException as exc:
+        return templates.TemplateResponse(
+            request,
+            "Auth_Screen.html",
+            {"external_auth_id": external_auth_id, "username": username,
+            "error": exc.message},
+            status_code=exc.status_code,
         )
