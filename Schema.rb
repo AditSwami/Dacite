@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS "goals" (
 CREATE TABLE IF NOT EXISTS "tasks" (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     gid INTEGER NOT NULL REFERENCES "goals" (id) ON DELETE CASCADE,
+    parent_id INTEGER REFERENCES "tasks" (id) ON DELETE CASCADE,
     title VARCHAR(50) NOT NULL,
     description TEXT,
     status BOOLEAN NOT NULL DEFAULT FALSE,
@@ -59,6 +60,7 @@ CREATE TABLE IF NOT EXISTS "inbox" (
 
 CREATE INDEX IF NOT EXISTS goals_uid_idx ON "goals" (uid);
 CREATE INDEX IF NOT EXISTS tasks_gid_idx ON "tasks" (gid);
+CREATE INDEX IF NOT EXISTS tasks_parent_id_idx ON "tasks" (parent_id);
 CREATE INDEX IF NOT EXISTS tasks_removed_at_idx ON "tasks" (removed_at) WHERE removed_at IS NOT NULL;
 CREATE INDEX IF NOT EXISTS inbox_uid_idx ON "inbox" (uid);
 CREATE INDEX IF NOT EXISTS task_logs_uid_completion_time_idx ON "task_logs" (uid, completion_time);

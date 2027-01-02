@@ -84,6 +84,7 @@ class InitializeTables:
             CREATE TABLE IF NOT EXISTS  "tasks" (
                 id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
                 gid INTEGER NOT NULL REFERENCES "goals" (id) ON DELETE CASCADE,
+                parent_id INTEGER REFERENCES "tasks" (id) ON DELETE CASCADE,
                 title VARCHAR(50) NOT NULL,
                 description TEXT,
                 status BOOLEAN NOT NULL DEFAULT FALSE,
@@ -113,7 +114,8 @@ class InitializeTables:
             """
             ALTER TABLE "tasks" 
             ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
-            ADD COLUMN IF NOT EXISTS removed_at TIMESTAMPTZ
+            ADD COLUMN IF NOT EXISTS removed_at TIMESTAMPTZ,
+            ADD COLUMN IF NOT EXISTS parent_id INTEGER REFERENCES "tasks" (id) ON DELETE CASCADE
             """
         )
         # CREATE TABLE IF NOT EXISTS skips existing tables, so replace the foreign key on
@@ -246,6 +248,7 @@ class InitializeTables:
         # and the count of each goal's logs.
         self.conn.execute('CREATE INDEX IF NOT EXISTS goals_uid_idx ON "goals" (uid)')
         self.conn.execute('CREATE INDEX IF NOT EXISTS tasks_gid_idx ON "tasks" (gid)')
+        self.conn.execute('CREATE INDEX IF NOT EXISTS tasks_parent_id_idx ON "tasks" (parent_id)')
         self.conn.execute('CREATE INDEX IF NOT EXISTS tasks_removed_at_idx ON "tasks" (removed_at) WHERE removed_at IS NOT NULL')
         self.conn.execute('CREATE INDEX IF NOT EXISTS inbox_uid_idx ON "inbox" (uid)')
         self.conn.execute('CREATE INDEX IF NOT EXISTS task_logs_uid_completion_time_idx ON "task_logs" (uid, completion_time)')
