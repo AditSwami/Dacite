@@ -16,6 +16,7 @@ class TaskCreate(TaskBase):
     """Request body for creating a task. status starts as False in the DB."""
 
     gid: int
+    parent_id: int | None = None
 
 
 class TaskUpdate(BaseModel):
@@ -31,6 +32,7 @@ class Task(TaskBase):
 
     id: int
     gid: int
+    parent_id: int | None
     status: bool  # True once completed
     created_at: datetime
     updated_at: datetime

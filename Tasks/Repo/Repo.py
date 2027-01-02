@@ -51,8 +51,8 @@ def create_task(conn: Connection, task: TaskCreate, uid: int) -> Task | None:
     with conn.cursor(row_factory=class_row(Task)) as cursor:
         cursor.execute(
             """
-            INSERT INTO tasks (gid, title, description, deadline)
-            SELECT g.id, %(title)s, %(description)s, %(deadline)s
+            INSERT INTO tasks (gid, parent_id, title, description, deadline)
+            SELECT g.id, %(parent_id)s, %(title)s, %(description)s, %(deadline)s
             FROM goals g
             WHERE g.uid = %(uid)s AND g.id = %(gid)s
             RETURNING *
@@ -126,9 +126,55 @@ def delete_task(conn: Connection, task_id: int, uid: int) -> bool:
             SET removed_at = CURRENT_TIMESTAMP,
                 updated_at = CURRENT_TIMESTAMP
             FROM goals g
-            WHERE t.id = %(task)s AND g.uid = %(uid)s AND g.id = t.gid
+            WHERE (t.id = %(task)s OR t.parent_id = %(task)s)
+              AND g.uid = %(uid)s AND g.id = t.gid
               AND t.removed_at IS NULL
             """,
             {"task": task_id, "uid": uid}
         )
         return cursor.rowcount > 0
+
+
+def lock_task_root(conn: Connection, task_id: int, uid: int) -> Task | None:
+    """Lock the top-level task before modifying it or any of its subtasks."""
+    with conn.cursor(row_factory=class_row(Task)) as cursor:
+        cursor.execute(
+            """
+            SELECT root.* FROM tasks t
+            JOIN goals g ON g.id = t.gid
+            JOIN tasks root ON root.id = COALESCE(t.parent_id, t.id)
+            WHERE t.id = %s AND g.uid = %s
+            FOR UPDATE OF root
+            """,
+            (task_id, uid),
+        )
+        return cursor.fetchone()
+
+
+def has_open_subtasks(conn: Connection, parent_id: int, uid: int) -> bool:
+    with conn.cursor() as cursor:
+        cursor.execute(
+            """
+            SELECT EXISTS (
+                SELECT 1 FROM tasks t
+                JOIN goals g ON g.id = t.gid
+                WHERE t.parent_id = %s AND g.uid = %s AND t.removed_at IS NULL
+            ) AS has_open_subtasks
+            """,
+            (parent_id, uid),
+        )
+        return cursor.fetchone()["has_open_subtasks"]
+
+
+def restore_subtasks(conn: Connection, parent_id: int, uid: int, removed_at: datetime) -> None:
+    with conn.cursor() as cursor:
+        cursor.execute(
+            """
+            UPDATE tasks t
+            SET removed_at = NULL, updated_at = CURRENT_TIMESTAMP
+            FROM goals g
+            WHERE t.parent_id = %s AND g.uid = %s AND g.id = t.gid
+              AND t.removed_at = %s AND NOT t.status
+            """,
+            (parent_id, uid, removed_at),
+        )
